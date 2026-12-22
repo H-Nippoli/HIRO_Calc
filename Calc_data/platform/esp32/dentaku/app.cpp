@@ -8,6 +8,9 @@
 #include "battery_debug.hpp"
 #include "battery_energy.hpp"
 #include "gif_player.hpp"
+#if __has_include("private_gifs.hpp")
+#include "private_gifs.hpp"
+#endif
 #include "battery_debug_export.hpp"
 #include "ui/battery_debug_view.hpp"
 #include "bq27427_profile.hpp"
@@ -141,6 +144,7 @@ void endStorage() {
 dentaku::usb::SdUsbStorage usbStorage;
 dentaku::storage::SdMountProfile mountedSdProfile{};
 dentaku::platform::Backlight backlight;
+unsigned dimEntries = 0, gifDimEntries = 0;
 std::atomic<bool> sdAppCancelled{false};
 #if DENTAKU_WIRING == DENTAKU_WIRING_PCB
 USBCDC console(0);
@@ -291,6 +295,7 @@ unsigned batteryChargeProbeNegativeSamples = 0;
 unsigned batteryChargeProbeCpuMhz = 0;
 BoardBattery::Snapshot batterySample;
 bool batteryAvailable = false, batteryIdentified = false, batteryPolled = false;
+dentaku::battery::GaugeReadHealth gaugeHealth;
 bool batteryHasSample = false, batteryRetryPending = false;
 std::uint32_t batteryBusyReads = 0, batteryFailedReads = 0;
 std::uint16_t batteryDeviceType = 0;
@@ -321,13 +326,16 @@ portMUX_TYPE powerIrqMux = portMUX_INITIALIZER_UNLOCKED;
 volatile bool powerIrqPending = false;
 bool powerOffRequested = false, powerSuspended = false;
 dentaku::animation::Player screenAnimation;
-enum class AnimationUse { None, Idle, Shutdown };
+enum class AnimationUse { None, Idle, Shutdown, TvOff };
+std::uint32_t tvOffStarted = 0, tvOffLastFrame = 0;
 AnimationUse animationUse = AnimationUse::None;
 bool animationDecoding = false, animationAbortRequested = false;
 bool shutdownGifPending = false, shutdownHadCard = false;
 std::uint32_t shutdownFallbackUntil = 0;
 bool batteryCacheRestorePending = false;
 std::uint32_t lastUserActivity = 0;
+bool automaticIdle = false;
+std::uint32_t automaticIdleSince = 0;
 bool wakeTouchHeld = false;
 std::uint32_t batterySampleSequence = 0;
 struct BatteryEnduranceRun {
@@ -340,7 +348,13 @@ struct BatteryEnduranceRun {
     std::uint64_t bytes = 0;
     std::string path, reason;
     File log;
-    std::array<dentaku::battery::energy::Accumulator, 3> energy{
+    unsigned savedMhz = 0;
+    bool clockTest() const { return minutes == 6; }
+    unsigned phases() const { return clockTest() ? 6u : 3u; }
+    unsigned targetMhz() const { return 360u >> (phase / 2); }
+    std::array<dentaku::battery::energy::Accumulator, 6> energy{
+        dentaku::battery::energy::Accumulator{}, dentaku::battery::energy::Accumulator{},
+        dentaku::battery::energy::Accumulator{},
         dentaku::battery::energy::Accumulator{}, dentaku::battery::energy::Accumulator{},
         dentaku::battery::energy::Accumulator{}};
     bool active() const {
@@ -348,9 +362,11 @@ struct BatteryEnduranceRun {
     }
 };
 BatteryEnduranceRun batteryEndurance;
+bool beginScreenAnimation(AnimationUse use);
 bool wakeIdleAnimation();
 void stopScreenAnimation(bool repaint = false);
-void serviceScreenAnimation();
+void serviceScreenAnimation(bool preview = false);
+bool previewIdleGif();
 void serviceBatteryEndurance();
 void stopBatteryEndurance(const char *reason, bool requestShip);
 void armBatteryEndurance(unsigned minutes);
@@ -483,11 +499,68 @@ void hidePendingDisplay() {
                    unsigned(micros() - pendingDisplayStart));
     awaitingDisplay = false;
 }
+// Only the UI task switches the P4 clock. Boost before handing work to
+// the other core and keep that rate until the UI receives the result.
+unsigned clockChanges = 0, clockFailures = 0, workerMhz = 0, graphMhz = 0;
+bool clockFallback = false;
+void activityClock(bool boost = false, bool input = false) {
+#if CONFIG_IDF_TARGET_ESP32P4
+    if (powerSuspended || batteryChargeProbeActive || batteryEndurance.active())
+        return;
+#if DENTAKU_USB_DEV_REBOOT
+    if (prototypeLowLoad)
+        return;
+#endif
+    const bool full = boost || clockFallback || shell.busy || graphCompilePending ||
+                      graphTools.busy || usbStorage.session.active || shutdownGifPending ||
+                      powerOffRequested || batterySafetyShutdownWaiting;
+    const bool interactive = input || (animationUse != AnimationUse::Idle &&
+                                        millis() - lastUserActivity < 2000u);
+    const unsigned target = full ? 360u : (interactive ? 180u : 90u);
+    if (getCpuFrequencyMhz() == target)
+        return;
+    if (setCpuFrequencyMhz(target) && getCpuFrequencyMhz() == target) {
+        ++clockChanges;
+        return;
+    }
+    ++clockFailures;
+    clockFallback = true;
+    setCpuFrequencyMhz(360);
+#endif
+}
+
+struct IdleTiming {
+    std::uint32_t last = 0, expected = 0, intervals = 0, slow = 0, maxError = 0;
+    std::uint32_t shortest = UINT32_MAX, longest = 0, offClock = 0;
+    std::uint64_t total = 0, scheduled = 0;
+    void record(std::uint32_t now, std::uint32_t delayMs) {
+        if (getCpuFrequencyMhz() != 90)
+            ++offClock;
+        if (expected) {
+            const auto delta = now - last;
+            ++intervals;
+            total += delta;
+            scheduled += expected;
+            shortest = std::min(shortest, delta);
+            longest = std::max(longest, delta);
+            maxError = std::max(maxError, delta > expected ? delta - expected : expected - delta);
+            if (delta > expected + 20)
+                ++slow;
+        }
+        last = now;
+        expected = delayMs;
+    }
+} idleTiming;
+
 QueueHandle_t calculationRequests = nullptr, calculationResults = nullptr;
 TaskHandle_t calculationWorkerHandle = nullptr;
 // Publish before waking: every queue shares this worker, so graph requests need
 // the same immediate wake-up as calculations. Failed submissions must not wake it.
 template <class Job> bool submitWorkerJob(QueueHandle_t queue, Job *job) {
+#if CONFIG_IDF_TARGET_ESP32P4
+    activityClock(true);
+    workerMhz = getCpuFrequencyMhz();
+#endif
     if (!queue || !calculationWorkerHandle || xQueueSend(queue, &job, 0) != pdTRUE)
         return false;
     xTaskNotifyGive(calculationWorkerHandle);
@@ -1495,6 +1568,8 @@ void printBatteryStatus() {
                    unsigned(batteryBus.lastError()), unsigned(batteryBus.lastTransmissionStatus()),
                    unsigned(batteryBusyReads), unsigned(batteryFailedReads),
                    unsigned(batteryRetryPending && batteryAvailable));
+    console.printf("GAUGE_RESPONSE misses=%u error=%u\n", gaugeHealth.misses(),
+                   unsigned(gaugeHealth.lost()));
     console.printf("BATTERY_CHARGE_PROBE active=%u elapsed_ms=%u\n",
                    unsigned(batteryChargeProbeActive),
                    unsigned(batteryChargeProbeActive ? millis() - batteryChargeProbeStarted : 0));
@@ -1502,10 +1577,23 @@ void printBatteryStatus() {
 void info() {
     printBootTiming();
     printBatteryEndurance();
+#if CONFIG_IDF_TARGET_ESP32P4
+    console.printf("ACTIVITY_CLOCK changes=%u failures=%u worker=%u graph=%u\n",
+                   clockChanges, clockFailures, workerMhz, graphMhz);
+    console.printf("IDLE_TIMING intervals=%u elapsed_ms=%llu expected_ms=%llu min_ms=%u max_ms=%u max_error_ms=%u late_over_20=%u non90_frames=%u\n",
+                   unsigned(idleTiming.intervals), (unsigned long long)idleTiming.total,
+                   (unsigned long long)idleTiming.scheduled,
+                   unsigned(idleTiming.intervals ? idleTiming.shortest : 0),
+                   unsigned(idleTiming.longest), unsigned(idleTiming.maxError),
+                   unsigned(idleTiming.slow), unsigned(idleTiming.offClock));
+#endif
     console.printf("ANIMATION kind=%u active=%u frames=%u idle_seconds=%u shutdown_pending=%u\n",
                    unsigned(animationUse), unsigned(screenAnimation.active()),
                    unsigned(screenAnimation.frames()), shell.idleGifSeconds,
                    unsigned(shutdownGifPending));
+    console.printf("IDLE_SHIP armed=%u elapsed_ms=%u inactivity_ms=%u\n",
+                   unsigned(automaticIdle), unsigned(automaticIdle ? millis() - automaticIdleSince : 0),
+                   unsigned(millis() - lastUserActivity));
     std::uint32_t memoryChecksum = 2166136261u;
     for (unsigned char byte : namedMemory.snapshot())
         memoryChecksum = (memoryChecksum ^ byte) * 16777619u;
@@ -1631,6 +1719,8 @@ void info() {
     console.printf("CAS_BACKEND=%s\n", giacEnabled ? "auto (Giac + native numerical)" : "native");
     console.printf("BACKLIGHT_GPIO=%d BACKLIGHT_READY=%u BRIGHTNESS=%u\n", board::lcdLed,
                    unsigned(shell.backlightAvailable), shell.brightness);
+    console.printf("BACKLIGHT_EFFECTIVE level=%u dim_entries=%u gif_dim_entries=%u\n",
+                   backlight.enabled() ? backlight.level() : 0u, dimEntries, gifDimEntries);
     console.printf("SDAPP_RUNNING=%u SDAPP_UPLOAD_BYTES=%u\n", unsigned(sdAppRunning),
                    unsigned(sdAppUpload.size()));
     console.printf("LCD_SPI_HZ=%u TOUCH_CALIBRATED=%d\n", unsigned(lcdFrequency),
@@ -1901,6 +1991,8 @@ void panGraph(int horizontal, int vertical) {
     graphRedrawPending = true;
 }
 void renderSurfaceGraph() {
+    activityClock(true);
+    graphMhz = getCpuFrequencyMhz();
     if (!displayReady || !surfaceGraph)
         return;
     graphRedrawPending = false;
@@ -2048,6 +2140,8 @@ void paintGraphOverlay() {
     canvas.resetClip();
 }
 void renderGraph() {
+    activityClock(true);
+    graphMhz = getCpuFrequencyMhz();
     if (paintShutdownConfirmation())
         return;
     ensureGraphBackground();
@@ -2551,7 +2645,8 @@ void refreshBatteryDebugView() {
     if (s.safetyReasons)
         lines.emplace_back("Charge locked: physical approval required");
     add("I2C busy", s.busyReads);
-    add("I2C errors", s.failedReads);
+    add("I2C failed reads", s.failedReads);
+    add("Gauge misses (3 = error)", gaugeHealth.misses());
     auto &logs = batteryDebugView.logLines;
     logs.clear();
     snprintf(text, sizeof(text), "%u samples / overwritten %llu", unsigned(batteryDebugLog.size()),
@@ -2672,6 +2767,11 @@ void handleBatteryDebugAction(dentaku::ui::BatteryDebugView::Action action) {
             showScreen(dentaku::ui::Screen::Settings,
                        dentaku::ui::CalculatorShell::settingIndex(dentaku::ui::Setting::Debug));
             return;
+        case A::PreviewIdle:
+            if (previewIdleGif())
+                return;
+            batteryDebugView.message = "Idle GIF unavailable: check battery or busy state";
+            break;
         case A::ToggleLogging:
             batteryDebugLog.setEnabled(batteryDebugView.logging);
             batteryDebugView.message = "Logging uses bounded RAM";
@@ -3601,6 +3701,9 @@ void serviceUsbStorage() {
     // Flush local-only state before enter() marks the filesystem host-owned.
     if (!session.wantsHost() || session.active || !idle || !cardReady || !exportEnabled)
         return;
+#if CONFIG_IDF_TARGET_ESP32P4
+    activityClock(true);
+#endif
     try {
         if (workspaceOnSD && !advancedActive) {
             restoreWorkspace();
@@ -3783,6 +3886,7 @@ void touchEvent() {
     touchSchedule.sampled(sampled, down);
     if (down) {
         lastUserActivity = millis();
+        activityClock(false, true);
         if (batteryEndurance.active())
             stopBatteryEndurance("user touch", false);
     }
@@ -3944,6 +4048,8 @@ void touchEvent() {
             else
                 handleBatteryDebugAction(
                     batteryDebugView.touch(int(point.x), int(point.y), shell.geometry));
+            if (animationUse == AnimationUse::Idle)
+                wakeTouchHeld = true; // Require release before accepting a wake tap.
         }
         touchWasDown = true;
         return;
@@ -4504,6 +4610,7 @@ void dispatch(const std::string &input);
 bool showShutdownImage();
 void physicalKey(unsigned key) {
     lastUserActivity = millis();
+    activityClock(false, true);
     if (batteryEndurance.active())
         stopBatteryEndurance("user key", false);
     if (animationUse == AnimationUse::Idle && wakeIdleAnimation())
@@ -4573,6 +4680,7 @@ void dispatch(const std::string &input) {
         stopBatteryEndurance("user command", false);
     if (!batteryStatusCommand) {
         lastUserActivity = millis();
+        activityClock(false, true);
         if (animationUse == AnimationUse::Idle && !developmentResetCommand && wakeIdleAnimation())
             return;
     }
@@ -5395,6 +5503,14 @@ void dispatch(const std::string &input) {
         stopBatteryEndurance("user cancelled", false);
         return;
     }
+#if CONFIG_IDF_TARGET_ESP32P4 && DENTAKU_USB_DEV_REBOOT
+    if (input == "battery clock test") {
+        if (!backlight.enabled() || batteryChargeProbeActive || !chargerStatus.adapterPresent())
+            throw std::runtime_error("Clock test needs PWM, USB and no charge probe");
+        armBatteryEndurance(6);
+        return;
+    }
+#endif
     if (input.rfind("battery test start ", 0) == 0) {
         const auto text = input.substr(19);
         if (text != "30" && text != "60" && text != "120")
@@ -5403,8 +5519,8 @@ void dispatch(const std::string &input) {
         return;
     }
     if (input == "idle preview") {
-        lastUserActivity = millis() - std::max(1u, shell.idleGifSeconds) * 1000u;
-        serviceScreenAnimation();
+        if (!previewIdleGif())
+            console.println("ANIMATION idle preview unavailable");
         return;
     }
     if (input == "powerstatus") {
@@ -5599,6 +5715,12 @@ void dispatch(const std::string &input) {
         status = "EXE confirms power off; BACK cancels";
         redraw();
         console.println("POWER_OFF confirmation required; EXE confirms, BACK/AC cancels");
+        return;
+    }
+    if (input == "shutdown gif preview" && board::prototype) {
+        if (shell.busy || animationUse != AnimationUse::None || powerOffRequested ||
+            shutdownGifPending || !beginScreenAnimation(AnimationUse::Shutdown))
+            throw std::runtime_error("Shutdown GIF preview unavailable");
         return;
     }
     if (input == "shutdown preview") {
@@ -6435,6 +6557,7 @@ void stopScreenAnimation(bool repaint) {
         animationAbortRequested = true;
         return;
     }
+    automaticIdle = false;
     screenAnimation.stop();
     animationUse = AnimationUse::None;
     animationAbortRequested = false;
@@ -6458,6 +6581,14 @@ void animationService(void *) {
 bool beginScreenAnimation(AnimationUse use) {
     stopScreenAnimation(false);
     std::vector<std::uint8_t> data;
+#if defined(DENTAKU_EMBEDDED_GIFS)
+    namespace assets = dentaku::embedded;
+    if (use == AnimationUse::Shutdown)
+        data.assign(assets::shutdown, assets::shutdown + sizeof(assets::shutdown));
+    else
+        data.assign(assets::idle, assets::idle + sizeof(assets::idle));
+    console.printf("GIF_FLASH bytes=%u\n", unsigned(data.size()));
+#else
     const char *path =
         use == AnimationUse::Shutdown ? "/dentaku/shutdown.gif" : "/dentaku/idle.gif";
     if (cardReady && !usbStorage.session.active) {
@@ -6478,6 +6609,7 @@ bool beginScreenAnimation(AnimationUse use) {
             }
         }
     }
+#endif
     bool custom = !data.empty();
     if (custom && !screenAnimation.start(std::move(data), board::width, board::height,
                                          use == AnimationUse::Idle, animationService))
@@ -6487,6 +6619,9 @@ bool beginScreenAnimation(AnimationUse use) {
                                use == AnimationUse::Idle, animationService))
         return false;
     animationUse = use;
+    if (use == AnimationUse::Idle)
+        idleTiming = {};
+    activityClock(use == AnimationUse::Shutdown);
     canvas.resetClip();
     canvas.fillScreen(background);
     canvas.flush(lcd);
@@ -6498,19 +6633,29 @@ void paintBatteryEnduranceProgress() {
     if (!batteryEndurance.active() || !displayReady)
         return;
     static const char *phases[]{"idle", "gif", "calc"};
+    static const char *clockPhases[]{"360 idle", "360 calc", "180 idle", "180 calc",
+                                     "90 idle", "90 calc"};
     const auto now = millis();
     const auto elapsed = batteryEndurance.running ? now - batteryEndurance.startedAt : 0u;
-    const auto total = batteryEndurance.phaseDurationMs * 3u;
+    const auto total = batteryEndurance.phaseDurationMs * batteryEndurance.phases();
     const auto remaining = elapsed < total ? (total - elapsed + 999u) / 1000u : 0u;
     char text[72];
     snprintf(text, sizeof(text), "BAT TEST %s %02u:%02u  %s",
-             batteryEndurance.running ? phases[batteryEndurance.phase] : "unplug USB",
+             batteryEndurance.running ? (batteryEndurance.clockTest() ? clockPhases : phases)
+                                             [batteryEndurance.phase] : "unplug USB",
              unsigned(remaining / 60), unsigned(remaining % 60), shell.battery.text().c_str());
     canvas.fillRect(0, 0, board::width, 20, background);
     canvas.label(4, 6, text, foreground);
     canvas.flush(lcd, 0, 0, board::width, 20);
 }
-void serviceScreenAnimation() {
+bool previewIdleGif() {
+    if (batterySafety.locked() || batterySafetyShutdownWaiting || batteryEndurance.active() ||
+        animationUse != AnimationUse::None)
+        return false;
+    serviceScreenAnimation(true);
+    return animationUse == AnimationUse::Idle;
+}
+void serviceScreenAnimation(bool preview) {
     if (!displayReady)
         return;
     const bool warning = lowBattery.warningActive() || lowBattery.chargeOnly() ||
@@ -6522,17 +6667,42 @@ void serviceScreenAnimation() {
         return;
     }
     const auto now = millis();
+    if (animationUse == AnimationUse::TvOff) {
+        if ((!shutdownGifPending && !board::prototype) || batterySafety.locked() ||
+            batterySafetyShutdownWaiting) {
+            stopScreenAnimation(false);
+            return;
+        }
+        const std::uint32_t elapsed = now - tvOffStarted;
+        const bool black = elapsed >= dentaku::animation::tvOffDurationMs;
+        if (!black && now - tvOffLastFrame < 25u)
+            return;
+        tvOffLastFrame = now;
+        dentaku::animation::drawTvOff(canvas.pixels(), board::width, board::height, elapsed);
+        canvas.flush(lcd);
+        if (black) {
+            stopScreenAnimation(board::prototype);
+            if (board::prototype)
+                console.println("GIF_PREVIEW complete");
+        }
+        return;
+    }
     if (animationUse == AnimationUse::None) {
-        const bool testGif = batteryEndurance.running && batteryEndurance.phase == 1;
+        const bool testGif = batteryEndurance.running && !batteryEndurance.clockTest() &&
+                             batteryEndurance.phase == 1;
         const bool idle = !batteryEndurance.active() && shell.idleGifSeconds &&
                           now - lastUserActivity >= shell.idleGifSeconds * 1000u;
-        if ((testGif || idle) && !shell.busy && !graphCompilePending && !graphTools.busy &&
+        if ((preview || testGif || idle) && !shell.busy && !graphCompilePending && !graphTools.busy &&
             !sdAppRunning && !calibrating && !calibrationTesting && !shutdownConfirmation.active &&
             !powerOffRequested && !shutdownGifPending) {
             lastUserActivity = now; // Throttle a missing/oversized/OOM asset retry.
             try {
-                if (!beginScreenAnimation(AnimationUse::Idle) && testGif)
+                if (beginScreenAnimation(AnimationUse::Idle)) {
+                    automaticIdle = idle && !preview && !testGif && !board::prototype;
+                    automaticIdleSince = millis();
+                } else if (testGif) {
                     stopBatteryEndurance("GIF unavailable", true);
+                }
             } catch (...) {
                 if (testGif)
                     stopBatteryEndurance("GIF initialization failed", true);
@@ -6545,7 +6715,12 @@ void serviceScreenAnimation() {
     animationDecoding = true;
     dentaku::animation::Player::Tick tick;
     try {
+#if CONFIG_IDF_TARGET_ESP32P4
+        tick = screenAnimation.tick(millis(), animationUse == AnimationUse::Idle &&
+                                              !batteryEndurance.active());
+#else
         tick = screenAnimation.tick(now);
+#endif
     } catch (...) {
         animationDecoding = false;
         stopScreenAnimation(false);
@@ -6564,7 +6739,12 @@ void serviceScreenAnimation() {
             std::memcpy(canvas.pixels() + (y + row) * board::width + x,
                         screenAnimation.pixels() + row * width, width * sizeof(std::uint16_t));
         canvas.flush(lcd, x, y, width, height);
-        screenAnimation.presented(millis());
+        const std::uint32_t presented = millis();
+        screenAnimation.presented(presented);
+#if CONFIG_IDF_TARGET_ESP32P4
+        if (animationUse == AnimationUse::Idle)
+            idleTiming.record(presented, screenAnimation.delayMs());
+#endif
         if (batteryEndurance.active() && y < 20)
             paintBatteryEnduranceProgress();
     } else if (tick == dentaku::animation::Player::Tick::Finished ||
@@ -6574,12 +6754,22 @@ void serviceScreenAnimation() {
                        unsigned(tick == dentaku::animation::Player::Tick::Finished),
                        unsigned(screenAnimation.frames()));
         stopScreenAnimation(previous == AnimationUse::Idle);
+        if (previous == AnimationUse::Shutdown && (shutdownGifPending || board::prototype) &&
+            tick == dentaku::animation::Player::Tick::Finished) {
+            animationUse = AnimationUse::TvOff;
+            tvOffStarted = millis();
+            tvOffLastFrame = tvOffStarted - 25u;
+        }
         lastUserActivity = millis();
     }
 }
 
 namespace {
 const char *batteryTestPhase(unsigned phase) {
+    if (batteryEndurance.clockTest()) {
+        static const char *names[]{"idle360", "calc360", "idle180", "calc180", "idle90", "calc90"};
+        return names[std::min(phase, 5u)];
+    }
     static const char *names[]{"idle", "gif", "calc"};
     return names[std::min(phase, 2u)];
 }
@@ -6614,6 +6804,13 @@ void stopBatteryEndurance(const char *reason, bool requestShip) {
         run.failed = true;
         run.reason = "emergency power stop";
         return;
+    }
+    if (run.savedMhz) {
+        const bool restored = setCpuFrequencyMhz(run.savedMhz) &&
+                              getCpuFrequencyMhz() == run.savedMhz;
+        if (!backlight.setLevel(shell.brightness) || !restored)
+            reason = "clock or brightness restore failed";
+        run.savedMhz = 0;
     }
     const bool completed = std::strcmp(reason, "completed") == 0;
     run.elapsedMs = run.running ? millis() - run.startedAt : 0;
@@ -6652,15 +6849,17 @@ void stopBatteryEndurance(const char *reason, bool requestShip) {
         bool coverage = completed;
         std::string metadata =
             "{\"version\":1,\"duration_minutes\":" + std::to_string(run.minutes) +
-            ",\"brightness\":" + std::to_string(shell.brightness) +
+            ",\"brightness\":" + std::to_string(run.clockTest() ? 1u : shell.brightness) +
             ",\"calculations\":" + std::to_string(run.calculations) + ",\"reason\":\"" +
             run.reason + "\",\"csv_verified\":" + (verified ? "true" : "false") +
             ",\"csv_fnv1a32\":" + std::to_string(run.expectedHash) +
             ",\"csv_bytes\":" + std::to_string(run.bytes) + ",\"phases\":[";
-        for (unsigned i = 0; i < 3; ++i) {
+        for (unsigned i = 0; i < run.phases(); ++i) {
             const auto result = run.energy[i].result();
             coverage = coverage && result.valid &&
-                       result.acceptedCoverageMs >= run.phaseDurationMs * 995ull / 1000ull;
+                       (run.clockTest() ? result.acceptedCoverageMs >= 55000 && !result.gapCount &&
+                                              !result.invalidCount
+                                        : result.acceptedCoverageMs >= run.phaseDurationMs * 995ull / 1000ull);
             char row[384];
             snprintf(
                 row, sizeof(row),
@@ -6726,7 +6925,7 @@ void stopBatteryEndurance(const char *reason, bool requestShip) {
         powerOffRequested = true;
 }
 void armBatteryEndurance(unsigned minutes) {
-    if (minutes != 30 && minutes != 60 && minutes != 120)
+    if (minutes != 6 && minutes != 30 && minutes != 60 && minutes != 120)
         throw std::runtime_error("Unsupported test duration");
     if (batteryEndurance.active() || shell.busy || graphCompilePending || graphTools.busy ||
         sdAppRunning || powerOffRequested || shutdownGifPending || shutdownConfirmation.active ||
@@ -6750,7 +6949,7 @@ void armBatteryEndurance(unsigned minutes) {
     const auto stamp = captureStorageTime();
     std::string path;
     for (unsigned slot = 0; slot < 1000; ++slot) {
-        path = "/dentaku/battery-tests/energy-" +
+        path = std::string(minutes == 6 ? "/dentaku/battery-tests/clock-" : "/dentaku/battery-tests/energy-") +
                (stamp.valid() ? std::to_string(stamp.utc) : "undated") + "-" +
                std::to_string(millis()) + "-" + std::to_string(slot);
         if (!fs.exists((path + ".part").c_str()) && !fs.exists((path + ".csv").c_str()) &&
@@ -6763,10 +6962,11 @@ void armBatteryEndurance(unsigned minutes) {
     batteryEndurance = BatteryEnduranceRun{};
     batteryEndurance.path = path;
     batteryEndurance.minutes = minutes;
-    batteryEndurance.phaseDurationMs = minutes * 60000u / 3u;
+    batteryEndurance.phaseDurationMs = minutes * 60000u / batteryEndurance.phases();
     batteryEndurance.log = fs.open((path + ".part").c_str(), FILE_WRITE);
-    if (!batteryTestWrite(
-            "phase,uptime_ms,sequence,age_ms,voltage_mv,current_ma,gauge_power_mw,temp_k,valid,vin\n"))
+    if (!batteryTestWrite(std::string(
+            "phase,uptime_ms,sequence,age_ms,voltage_mv,current_ma,gauge_power_mw,temp_k,valid,vin") +
+            (batteryEndurance.clockTest() ? ",mhz,brightness,elapsed_ms,calculations\n" : "\n")))
         throw std::runtime_error("Cannot open battery test log");
     if (settings.putString("batTestPath", path.c_str()) != path.size() ||
         settings.putUShort("batTestMins", minutes) != sizeof(std::uint16_t) ||
@@ -6774,6 +6974,7 @@ void armBatteryEndurance(unsigned minutes) {
         batteryEndurance.log.close();
         throw std::runtime_error("Cannot persist battery test marker");
     }
+    activityClock(true);
     batteryEndurance.armed = true;
     batteryEndurance.armedAt = millis();
     batteryEndurance.lastFlushAt = millis();
@@ -6829,6 +7030,13 @@ void serviceBatteryEndurance() {
             if (!run.disconnectedAt)
                 run.disconnectedAt = now;
             if (now - run.disconnectedAt >= 15000u && batterySample.averageCurrentMilliamps < -5) {
+                if (run.clockTest()) {
+                    run.savedMhz = getCpuFrequencyMhz();
+                    if (!backlight.setLevel(1) || !setCpuFrequencyMhz(360)) {
+                        stopBatteryEndurance("clock test setup failed", false);
+                        return;
+                    }
+                }
                 run.armed = false;
                 run.running = true;
                 run.startedAt = now;
@@ -6845,18 +7053,36 @@ void serviceBatteryEndurance() {
             stopBatteryEndurance("USB reattached early", false);
             return;
         }
-        if (elapsed >= 3u * run.phaseDurationMs) {
+        if (run.clockTest() && shell.busy && elapsed >= (run.phase + 1) * run.phaseDurationMs) {
+            if (elapsed - (run.phase + 1) * run.phaseDurationMs > 5000u)
+                stopBatteryEndurance("worker timeout", false);
+            return;
+        }
+        if (elapsed >= run.phases() * run.phaseDurationMs) {
             stopBatteryEndurance("completed", false);
             return;
         }
-        const auto phase = std::min(2u, unsigned(elapsed / run.phaseDurationMs));
+        const auto phase = std::min(run.phases() - 1, unsigned(elapsed / run.phaseDurationMs));
         if (phase != run.phase) {
             stopScreenAnimation(false);
             run.phase = phase;
             run.log.flush();
-            if (phase == 2)
+            if (run.clockTest()) {
+                run.lastSequence = batterySampleSequence;
+                run.calculation = 0;
+                if (!setCpuFrequencyMhz(run.targetMhz())) {
+                    stopBatteryEndurance("CPU clock change failed", false);
+                    return;
+                }
+            }
+            if (run.clockTest() ? phase == 1 : phase == 2)
                 engine.configureResultCache(0, 0);
             redraw();
+        }
+        if (run.clockTest() && (getCpuFrequencyMhz() != run.targetMhz() ||
+                                !backlight.enabled() || backlight.level() != 1)) {
+            stopBatteryEndurance("CPU or PWM mismatch", false);
+            return;
         }
         if (run.lastSequence != batterySampleSequence) {
             run.lastSequence = batterySampleSequence;
@@ -6873,18 +7099,25 @@ void serviceBatteryEndurance() {
             sample.gaugePowerValid = sample.temperatureValid = true;
             run.energy[run.phase].add(sample);
             char line[256];
-            snprintf(line, sizeof(line), "%s,%u,%u,%u,%.0f,%.0f,%.0f,%.1f,%u,%u\n",
+            snprintf(line, sizeof(line), "%s,%u,%u,%u,%.0f,%.0f,%.0f,%.1f,%u,%u",
                      batteryTestPhase(run.phase), unsigned(sample.uptimeMs),
                      unsigned(sample.sequence), unsigned(sample.ageMs), sample.voltageMv,
                      sample.currentMa, sample.gaugeAveragePowerMw, sample.temperatureK,
                      unsigned(sample.valid), unsigned(sample.vinPresent));
-            if (!batteryTestWrite(line)) {
+            if (run.clockTest()) {
+                const auto used = std::strlen(line);
+                snprintf(line + used, sizeof(line) - used, ",%u,%u,%u,%u",
+                         unsigned(getCpuFrequencyMhz()), backlight.level(),
+                         unsigned(sample.uptimeMs - run.startedAt), run.calculations);
+            }
+            if (!batteryTestWrite(std::string(line) + "\n")) {
                 stopBatteryEndurance("SD write failed", true);
                 return;
             }
             run.lastValidAt = now;
         }
-        if (run.phase == 2 && !shell.busy && !graphCompilePending && !graphTools.busy) {
+        const bool load = run.clockTest() ? (run.phase % 2 == 1) : run.phase == 2;
+        if (load && !shell.busy && !graphCompilePending && !graphTools.busy) {
             static const char *inputs[]{"sum(mod(k,7),k,1,1024)", "sum(k^2,k,1,2000)"};
             static const char *answers[]{"3069", "2668667000"};
             const auto index = run.calculation++ % 2u;
@@ -7161,7 +7394,7 @@ void persistBatterySafetyLock() {
 void serviceBatterySafety(bool freshGauge) {
     if (board::prototype || batterySafetyShutdownWaiting)
         return;
-    const bool recent = batteryHasSample && millis() - lastBatterySuccess < 3000u;
+    const bool recent = batteryHasSample && millis() - lastBatterySuccess < dentaku::battery::gaugeMaxAgeMs;
     dentaku::battery::SafetyObservation observation;
     observation.chargerValid = chargerStatusValid;
     observation.stat1 = chargerStatus.button;
@@ -7172,7 +7405,8 @@ void serviceBatterySafety(bool freshGauge) {
     observation.gaugeFlags = batterySample.flags;
     observation.monitoringLost = batteryProfileVerified && batteryFlowConfirmed &&
                                  batteryRestoreChargingAllowed && batteryHasSample &&
-                                 (!recent || !charger.ready() || !chargerStatusValid);
+                                 (gaugeHealth.lost() || !recent || !charger.ready() ||
+                                  !chargerStatusValid);
     const auto previousReasons = batterySafety.currentReasons();
     const auto previousDialog = batterySafety.dialog();
     const bool newlyLocked = batterySafety.observe(dentaku::battery::safetyReasons(observation));
@@ -7268,6 +7502,7 @@ void serviceBattery(bool force) {
         const bool readOk = rtcBusStarted && batteryIdentified && batteryGauge.read(batterySample);
         if (readOk) {
             batteryAvailable = batteryHasSample = true;
+            gaugeHealth.success();
             batteryRetryPending = false;
             lastBatterySuccess = now;
             ++batterySampleSequence;
@@ -7275,14 +7510,17 @@ void serviceBattery(bool force) {
         } else {
             const auto error = batteryBus.lastError();
             const auto age = now - lastBatterySuccess;
-            batteryRetryPending = error == dentaku::i2c::RegisterBusError::LockBusy;
+            gaugeHealth.failure(error);
+            batteryRetryPending = gaugeHealth.retry(error);
+            // A cached display must never authorize charging or a diagnostic probe.
             batteryAvailable = dentaku::battery::canDeferGaugeRead(error, batteryHasSample, age);
-            if (batteryRetryPending)
+            const bool busy = error == dentaku::i2c::RegisterBusError::LockBusy;
+            if (busy)
                 ++batteryBusyReads;
             else
                 ++batteryFailedReads;
             console.printf("BATTERY_READ %s error=%u tx_status=%u age_ms=%u available=%u\n",
-                           batteryRetryPending ? "deferred" : "failed", unsigned(error),
+                           busy ? "deferred" : (batteryRetryPending ? "retry" : "failed"), unsigned(error),
                            unsigned(batteryBus.lastTransmissionStatus()),
                            unsigned(batteryHasSample ? age : 0), unsigned(batteryAvailable));
         }
@@ -7351,8 +7589,10 @@ void serviceBattery(bool force) {
     auto displaySample = batterySample;
     displaySample.socReady =
         displaySample.socReady && batteryProfileVerified && batteryFlowConfirmed;
+    const bool cachedDisplay = batteryRetryPending && batteryHasSample && !gaugeHealth.lost() &&
+                               now - lastBatterySuccess < dentaku::battery::gaugeMaxAgeMs;
     auto indicator = dentaku::battery::makeBatteryIndicator(
-        displaySample, batteryAvailable, chargerStatus, charger.ready() && chargerStatusValid,
+        displaySample, batteryAvailable || cachedDisplay, chargerStatus, charger.ready() && chargerStatusValid,
         charger.chargingEnabled());
     // Percentage is trusted only after the profile and physical flow checks.
     const auto completion = chargeCompletion.update(
@@ -7544,7 +7784,7 @@ void serviceBoardPower() {
             throw;
         }
     }
-    if (screenAnimation.active() ||
+    if (screenAnimation.active() || animationUse == AnimationUse::TvOff ||
         (shutdownFallbackUntil && std::int32_t(now - shutdownFallbackUntil) < 0))
         return;
     shutdownGifPending = false;
@@ -8035,6 +8275,53 @@ void dentakuSetup() {
     lastUserActivity = millis();
     markBootStage("ready", bootTiming.ready);
 }
+namespace {
+// Only automatic idle can request normal Ship. Check after the input queues
+// and touch handling so a wake event wins at the five-minute boundary.
+void serviceIdleShip() {
+    if (!automaticIdle || animationUse != AnimationUse::Idle ||
+        millis() - automaticIdleSince < 300000u)
+        return;
+    if (usbStorage.session.active || shell.busy || graphCompilePending || graphTools.busy ||
+        sdAppRunning || batteryEndurance.active() || batteryChargeProbeActive ||
+        batterySafety.locked() || batterySafetyShutdownWaiting || powerSuspended ||
+        lowBattery.warningActive() || lowBattery.chargeOnly() || shutdownConfirmation.active ||
+        shutdownGifPending || powerOffRequested || !charger.ready() || !chargerStatusValid)
+        return;
+    if (!cardReady && (!shell.history().empty() || !workspace.parameters().empty() ||
+                       !(advancedActive ? editor : inactiveEditor).root().children.empty()))
+        return;
+    stopScreenAnimation(false);
+    lastUserActivity = millis();
+    powerOffRequested = true;
+    console.println("POWER_OFF automatic idle timeout");
+}
+void serviceActivityBacklight() {
+    if (!shell.backlightAvailable || powerSuspended || batteryChargeProbeActive ||
+        (batteryEndurance.running && batteryEndurance.clockTest()))
+        return;
+    const bool inhibited = batteryEndurance.active() || batterySafetyShutdownWaiting ||
+        batterySafety.dialog() != dentaku::battery::BatterySafety::Dialog::None ||
+        lowBattery.warningActive() || lowBattery.chargeOnly() || shutdownConfirmation.active ||
+        shutdownGifPending || powerOffRequested || calibrating || calibrationTesting;
+    const bool idleGif = animationUse == AnimationUse::Idle;
+    const auto level = dentaku::platform::backlight_detail::activityLevel(
+        shell.brightness, batteryOnlyActive, inhibited, idleGif, millis() - lastUserActivity);
+    if (level == backlight.level())
+        return;
+    if (!backlight.setLevel(level)) {
+        shell.backlightAvailable = false;
+        console.println("BACKLIGHT PWM failed; fixed-on fallback");
+        return;
+    }
+    if (level < shell.brightness) {
+        if (idleGif)
+            ++gifDimEntries;
+        else
+            ++dimEntries;
+    }
+}
+} // namespace
 void dentakuLoop() {
     serviceUsbLink();
     if (powerSuspended) {
@@ -8088,6 +8375,10 @@ void dentakuLoop() {
             if (event.kind == InputKind::Command)
                 dispatch(event.text);
             else if (displayReady) {
+                lastUserActivity = millis();
+                activityClock(false, true);
+                if (animationUse == AnimationUse::Idle && wakeIdleAnimation())
+                    continue;
                 if (lowBattery.chargeOnly())
                     continue;
                 if (lowBattery.warningActive()) {
@@ -8118,9 +8409,12 @@ void dentakuLoop() {
             }
         }
         if (displayReady) {
+            activityClock();
             serviceScreenAnimation();
+            serviceActivityBacklight();
             if (animationUse != AnimationUse::None) {
                 touchEvent();
+                serviceIdleShip();
                 delay(2);
                 return;
             }

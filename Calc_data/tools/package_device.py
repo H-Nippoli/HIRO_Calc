@@ -18,6 +18,7 @@ parser.add_argument("--dev-usb-reset", action="store_true")
 parser.add_argument(
     "--backend", choices=["arduino", "idf"], help="Firmware backend represented by this package"
 )
+parser.add_argument("--embed-gifs", type=Path, help="Private GIF directory")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 dest = args.destination.resolve()
@@ -48,6 +49,27 @@ subprocess.run([sys.executable, str(root / "tools/stage_libraries.py"), str(dest
     + ("0x13F0000" if args.board == "p4" else "0x3F0000")
     + "\n"
 )
+# Always regenerate this file so a normal build cannot inherit private GIFs.
+lines = ["#pragma once"]
+if args.embed_gifs:
+    lines += ["#include <cstdint>", "#define DENTAKU_EMBEDDED_GIFS 1",
+              "namespace dentaku::embedded {"]
+    for name in ("idle", "shutdown"):
+        path = args.embed_gifs / (name + ".gif")
+        data = path.read_bytes()
+        if not (13 <= len(data) <= 2 * 1024 * 1024 and data[:6] in (b"GIF87a", b"GIF89a")):
+            parser.error(f"Invalid GIF header or size: {path.name}")
+        w, h = int.from_bytes(data[6:8], "little"), int.from_bytes(data[8:10], "little")
+        max_w, max_h = (320, 240) if args.lcd == "2807" else (480, 320)
+        if not (0 < w <= max_w and 0 < h <= max_h):
+            parser.error(f"GIF exceeds LCD bounds: {path.name}")
+        lines.append(f"inline constexpr std::uint8_t {name}[] = {{")
+        for i in range(0, len(data), 24):
+            lines.append(",".join(map(str, data[i:i + 24])) + ",")
+        lines.append("};")
+        print(f"Embedding {path.name}: {len(data)} bytes")
+    lines.append("}")
+(dest / "dentaku/private_gifs.hpp").write_text("\n".join(lines) + "\n")
 config = (root / "dentaku_config.hpp").read_text()
 if args.backend is None:
     args.backend = "idf" if args.board == "p4" else "arduino"
@@ -117,6 +139,7 @@ shutil.make_archive(str(dest / "DentakuPortable"), "zip", dest / "libraries", "D
         vars(args)
         | {
             "destination": str(dest),
+            "embed_gifs": bool(args.embed_gifs),
             "identity_layout": {
                 "offset": 0xC00000,
                 "size": 0x10000,

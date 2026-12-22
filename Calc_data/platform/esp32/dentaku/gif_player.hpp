@@ -1,11 +1,42 @@
 #pragma once
 
 #include "ui/gif_animation.hpp"
+#include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
 namespace dentaku::animation {
+// CRT power-off in RGB565. Reuse the LCD canvas without another framebuffer.
+inline constexpr unsigned tvOffDurationMs = 400;
+inline void drawTvOff(std::uint16_t *pixels, int width, int height, unsigned ms) {
+    if (ms >= tvOffDurationMs) {
+        std::fill_n(pixels, width * height, 0);
+        return;
+    }
+    // A white field contracts into a bright horizontal trace with a central flare.
+    const int t = int(ms);
+    const int radius = std::max(2, 360 - t - std::max(0, t - 200) / 4);
+    const int vertical = std::max(2, 400 - 2 * t);
+    const int intensity = std::min(255, (400 - t) * 2);
+    for (int y = 0; y < height; ++y) {
+        const int dy = std::abs(2 * y + 1 - height) * 128 / height;
+        const int v = dy * 256 / vertical;
+        const int line = std::max(0, 255 - v);
+        const int halo = std::max(0, 255 - dy * 2304 / radius);
+        for (int x = 0; x < width; ++x) {
+            const int dx = std::abs(2 * x + 1 - width) * 128 / width;
+            const int u = dx * 256 / radius;
+            const int glow = std::max(0, halo - u * 6);
+            const int beam = line * std::max(0, 256 - u) / 256;
+            const int light = std::min(255, glow * glow / 100 + beam * 2) * intensity / 255;
+            const int blue = std::min(255, light + light / 6);
+            *pixels++ = ((light >> 3) << 11) | ((light >> 2) << 5) | (blue >> 3);
+        }
+    }
+}
+
 // Original, generated artwork. Clear codes keep the tiny four-colour encoder
 // simple and its LZW code width fixed at three bits.
 inline std::vector<std::uint8_t> builtinGif() {
@@ -86,7 +117,7 @@ class Player {
         first_ = true;
         return true;
     }
-    Tick tick(std::uint32_t now) {
+    Tick tick(std::uint32_t now, bool prefetch = false) {
         if (!active_)
             return Tick::Finished;
         if (first_) {
@@ -98,8 +129,14 @@ class Player {
             active_ = false;
             return Tick::Error;
         }
-        if (std::int32_t(now - next_) < 0)
+        const bool early = std::int32_t(now - next_) < 0;
+        if (early && (!repeat_ || !prefetch || prepared_))
             return Tick::Waiting;
+        if (prepared_) {
+            prepared_ = false;
+            ++frames_;
+            return Tick::Frame;
+        }
         gif::AnimationDecoder::FrameInfo frame;
         auto status = decoder_->nextFrame(frame);
         if (status == gif::AnimationDecoder::Status::Finished && repeat_) {
@@ -111,7 +148,15 @@ class Player {
         }
         if (status == gif::AnimationDecoder::Status::Frame) {
             delayMs_ = std::uint32_t(frame.delayCs) * 10u;
-            next_ = now + delayMs_;
+            // The LCD holds the last frame. Decode into the existing GIF buffer
+            // during that hold, then transfer only when its deadline arrives.
+            paced_ = repeat_ && prefetch;
+            if (early) {
+                prepared_ = true;
+                return Tick::Waiting;
+            }
+            if (!paced_)
+                next_ = now + delayMs_;
             ++frames_;
             return Tick::Frame;
         }
@@ -119,8 +164,14 @@ class Player {
         return status == gif::AnimationDecoder::Status::Finished ? Tick::Finished : Tick::Error;
     }
     void presented(std::uint32_t now) {
-        if (active_)
-            next_ = now + delayMs_;
+        if (!active_)
+            return;
+        if (!paced_ || frames_ == 1 || std::int32_t(now - next_) > 20)
+            next_ = now;
+        next_ += delayMs_;
+    }
+    std::uint32_t delayMs() const {
+        return delayMs_;
     }
     bool active() const {
         return active_;
@@ -139,6 +190,7 @@ class Player {
     }
     void stop() {
         active_ = false;
+        prepared_ = paced_ = false;
         decoder_.reset();
         std::vector<std::uint8_t>().swap(source_);
         std::vector<std::uint16_t>().swap(canvas_);
@@ -157,6 +209,7 @@ class Player {
     std::vector<std::uint8_t> source_;
     std::vector<std::uint16_t> canvas_, backup_;
     std::unique_ptr<gif::AnimationDecoder> decoder_;
+    bool prepared_ = false, paced_ = false;
     bool active_ = false, repeat_ = false, first_ = true;
     std::uint32_t next_ = 0, started_ = 0, frames_ = 0, delayMs_ = 20;
 };

@@ -10,6 +10,7 @@ namespace dentaku::ui {
 
 enum class BatteryDebugAction {
     None,
+    PreviewIdle,
     ToggleLogging,
     ExportLog,
     ClearLog,
@@ -206,7 +207,7 @@ class BatteryDebugView {
     }
     int rowCount() const {
         if (tab_ == 0)
-            return static_cast<int>(statusLines.size());
+            return 1 + static_cast<int>(statusLines.size());
         if (tab_ == 1)
             return static_cast<int>(logLines.size()) + 3;
         return 3;
@@ -224,7 +225,7 @@ class BatteryDebugView {
     }
     std::string rowText(int i) const {
         if (tab_ == 0)
-            return i < static_cast<int>(statusLines.size()) ? statusLines[i] : std::string();
+            return i == 0 ? "Preview idle GIF" : statusLines[i - 1];
         if (tab_ == 1) {
             const char *rows[] = {"Logging", "Export log", "Clear log"};
             if (i == 0)
@@ -245,7 +246,7 @@ class BatteryDebugView {
     }
     Action activate() {
         if (tab_ == 0)
-            return Action::None;
+            return selected_ == 0 ? Action::PreviewIdle : Action::None;
         if (tab_ == 1) {
             switch (selected_) {
             case 0:

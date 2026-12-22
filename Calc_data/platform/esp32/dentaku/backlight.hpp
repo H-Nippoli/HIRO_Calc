@@ -22,6 +22,17 @@ constexpr unsigned dutyForLevel(unsigned level) {
     return (255u * clampLevel(level) + 5u) / 10u;
 }
 
+// Battery-only limits are temporary. Never brighten a dimmer user setting.
+constexpr unsigned activityLevel(unsigned saved, bool batteryOnly, bool inhibited,
+                                 bool idleGif, std::uint32_t inactiveMs) {
+    const unsigned normal = clampLevel(saved);
+    if (!batteryOnly || inhibited)
+        return normal;
+    if (idleGif)
+        return minimumLevel;
+    return inactiveMs >= 60000u && normal > 3 ? 3 : normal;
+}
+
 constexpr bool validPin(int pin) {
     return pin >= 0 && pin <= 255;
 }

@@ -6,8 +6,41 @@
 namespace dentaku::battery {
 
 constexpr std::uint32_t gaugeRetryMs = 500;
-constexpr std::uint32_t gaugePollMs = 2000;
+// Leave time for two paced retries before the independent 3 s freshness limit.
+constexpr std::uint32_t gaugePollMs = 1750;
 constexpr std::uint32_t gaugeMaxAgeMs = 3000;
+
+static_assert(gaugePollMs + 2 * gaugeRetryMs < gaugeMaxAgeMs);
+
+class GaugeReadHealth {
+  public:
+    static constexpr unsigned limit = 3;
+    void success() {
+        misses_ = 0;
+    }
+    void failure(i2c::RegisterBusError error) {
+        using E = i2c::RegisterBusError;
+        // Lock contention never attempted a transfer. A bad device ID or
+        // invalid local request is not a missing response either.
+        if ((error == E::Transmit || error == E::ShortRead || error == E::EmptyRead) &&
+            misses_ < limit)
+            ++misses_;
+    }
+    unsigned misses() const {
+        return misses_;
+    }
+    bool lost() const {
+        return misses_ >= limit;
+    }
+    bool retry(i2c::RegisterBusError error) const {
+        return error == i2c::RegisterBusError::LockBusy ||
+               (!lost() && misses_ && error != i2c::RegisterBusError::None &&
+                error != i2c::RegisterBusError::InvalidLength);
+    }
+
+  private:
+    unsigned misses_ = 0;
+};
 
 inline bool canDeferGaugeRead(i2c::RegisterBusError error, bool hasPreviousSample,
                               std::uint32_t ageMs) {

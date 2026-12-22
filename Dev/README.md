@@ -2,7 +2,7 @@
 
 [リポジトリの入口](../README.md) · [一般向け操作ガイド](../README/README.md)
 
-対象は [公開ソース 9a4dfb2](https://github.com/H-Nippoli/HIRO_Calc/tree/9a4dfb285c6d9895b102c54cf9690fbe82364ffb/Calc_data)（2026年12月18日版）。各ページの回帰確認は変更後に試す手順です。実施済みの試験結果とは区別してください。
+対象は[自動Ship対応の開発版](../Calc_data/)（開発元 431b3cd）です。実機での完全動作は未確認です。各ページの回帰確認は変更後に試す手順です。実施済みの試験結果とは区別してください。
 
 ## ビルドから実機統合まで
 
@@ -36,4 +36,4 @@ python3 -B build.py --board p4 --wiring pcb --prepare-only
 - [MicroSD・内蔵ドライブとUSB共有](storage.md)
 - [SDアプリ・科学資料とカスタムキー](apps.md)
 - [画面・時計・待機と終了アニメーション](display.md)
-- [電源を切るときと警告が出たとき](power.md)
+- [手動終了・自動Shipと電池警告](power.md)

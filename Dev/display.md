@@ -22,3 +22,11 @@ beginScreenAnimationは保存先の所有権とサイズを確認し、外部GIF
 ## 回帰確認の手順と期待値
 
 Clockで存在しない日を拒否することを確認する。自作の小さなテスト画像と上限超過ファイルで読込経路を比較する。編集途中に待機へ入り、復帰用の数字が入力欄に追加されないことを調べる。
+
+## 減光とP4のクロック
+
+[backlight.hpp](../Calc_data/platform/esp32/dentaku/backlight.hpp) の activityLevel は設定値と適用値を分ける。電池駆動の無操作60秒で上限3、待機GIF中は1。試験、校正、警告、終了確認中の抑止を確認する。GIF無効時も減光は独立に動く。
+
+P4の activityClock は通常180 MHz、無操作2秒後と待機GIF中90 MHz、計算・グラフ・USB共有・終了演出では360 MHzを選択する。固定周波数診断を優先する。info の ACTIVITY_CLOCK、IDLE_TIMING、IDLE_SHIP、BACKLIGHT_EFFECTIVE を照合する。
+
+待機GIFは次フレームを先読みする。プレビュー終了の入力が通常画面に渡らないことを確認する。画像の埋め込みは[ビルド手順](../Calc_data/BUILDING_JA.md)を参照。

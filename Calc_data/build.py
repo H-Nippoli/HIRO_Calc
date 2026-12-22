@@ -37,6 +37,7 @@ def main():
         choices=["pcb", "prototype"],
         help="Prototype uses the verified S3 experimental LCD pins",
     )
+    parser.add_argument("--embed-gifs", type=Path, help="Private directory with idle.gif and shutdown.gif")
     parser.add_argument("--backend", choices=["auto", "arduino", "idf"], default="auto")
     parser.add_argument("--build-root", type=Path, default=ROOT / ".build")
     parser.add_argument(
@@ -86,6 +87,8 @@ def main():
         "--backend",
         backend,
     ]
+    if args.embed_gifs:
+        command += ["--embed-gifs", str(args.embed_gifs.resolve())]
     if args.dev_usb_reset:
         command.append("--dev-usb-reset")
     if args.wiring:

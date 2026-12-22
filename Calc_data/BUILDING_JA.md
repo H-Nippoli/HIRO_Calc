@@ -1,15 +1,17 @@
 # HIRO_Calc 実機向けビルド
 
-2026年12月18日版（14c1972）。Calc_data で以下の手順を実行してください。開発用試験とその補助スクリプトは省略し、パッケージ生成時のSD書き込み試験ツールのコピーを削除しました。ライセンスは [NOTICE](NOTICE) と [使用ライブラリ一覧](README_LICENSES_JA.md) を参照してください。
+自動Ship対応の開発版（開発元 431b3cd）。Calc_data で以下の手順を実行してください。開発用試験とその補助スクリプトは省略し、パッケージ生成時のSD書き込み試験ツールのコピーを削除しました。ライセンスは [NOTICE](NOTICE) と [使用ライブラリ一覧](README_LICENSES_JA.md) を参照してください。
 
 待機・終了用の外部GIFは同梱していません。利用権のある画像をSDカードの `/dentaku/idle.gif` と `/dentaku/shutdown.gif` に置くと再生できます。ファイルがない場合はプログラムが描く4色の電卓アニメーションを使います。
+
+通常ビルドでは外部GIFを埋め込みません。個人用ビルドで `--embed-gifs ディレクトリ` を指定すると、同じフォルダーの `idle.gif` と `shutdown.gif` が両方必要です。埋め込み時はSDの画像を読みません。生成された private_gifs.hpp、パッケージ、ファームにも画像が入るので公開対象に含めないでください。
 
 ## 3. 機種・配線・OSを決める
 
 |対象|既定の方式|メモリー構成|
 |---|---|---|
 |ESP32-S3 N16R8|Arduino-ESP32|Flash 16MB、Octal PSRAM 8MB|
-|ESP32-P4 NRW32 v1.3|ESP-IDF|Flash 32MB、PSRAM 32MB、CPU 360MHz|
+|ESP32-P4 NRW32 v1.3|ESP-IDF|Flash 32MB、PSRAM 32MB、CPU 最大360 MHz（自動切替）|
 |S3でexFATを使う場合|ESP-IDFを明示指定|S3の同じメモリー構成|
 
 P4 v1.3をv3以降の400MHz用設定と混ぜません。`--board` はコンパイル対象を選ぶだけで、接続された基板を自動認識して配線を変更する機能ではありません。
