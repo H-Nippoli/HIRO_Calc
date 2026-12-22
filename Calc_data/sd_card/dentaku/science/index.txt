@@ -1,0 +1,6 @@
+Periodic table|periodic.csv
+SI constants|constants.txt
+Units and prefixes|units.txt
+Circuit formulas|circuits.txt
+Calculus formulas|calculus.txt
+Calculator functions|functions.txt

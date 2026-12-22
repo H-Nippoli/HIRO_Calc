@@ -1,0 +1,8 @@
+Giac / Xcas
+SPDX-License-Identifier: GPL-3.0-or-later
+Copyright (C) 2001,2014 B. Parisse, Institut Fourier.
+Modified for NumOS / NeoCalculator in 2026 for ESP32-S3 and host integration.
+See third_party/giac/NUMOS_CHANGES.md for provenance.
+Source: third_party/giac/src
+https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac.html
+GNU GPL version 3 or later; full text follows in GPL-3.0.txt.

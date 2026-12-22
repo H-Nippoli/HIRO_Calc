@@ -1,0 +1,222 @@
+{
+  "schema": 1,
+  "distribution_type": "source-only",
+  "project_license": "GPL-3.0-or-later",
+  "binary_distribution_ready": false,
+  "components": [
+    {
+      "name": "Dentaku original software",
+      "license_expression": "GPL-3.0-or-later",
+      "source_path": "core/",
+      "notice_files": [
+        "LICENSE",
+        "LICENSE_SCOPE.txt",
+        "NOTICE"
+      ],
+      "bundled_source": true,
+      "version": null,
+      "notes": "Scope includes original software directories listed in LICENSE_SCOPE.txt; third-party notices override."
+    },
+    {
+      "name": "Giac/KhiCAS modified snapshot",
+      "license_expression": "GPL-3.0-or-later",
+      "source_path": "third_party/giac/",
+      "notice_files": [
+        "licenses/Giac_notice.txt",
+        "licenses/GPL-3.0.txt",
+        "third_party/giac/NUMOS_CHANGES.md",
+        "third_party/giac/PROVENANCE.json",
+        "third_party/giac/provenance/UPSTREAM_LICENSE.md"
+      ],
+      "bundled_source": true,
+      "version": "NumOS snapshot 90fa81e1c5d1fd96325eec87e34daabc08390504; embedded metadata 1.4.9-57",
+      "notes": "154 original vendored files verified byte-identical to the explicitly GPL-licensed public snapshot. Earlier provenance limits remain documented upstream; no parser regeneration or binary-distribution certification is claimed."
+    },
+    {
+      "name": "LibTomMath upstream",
+      "license_expression": "Unlicense",
+      "source_path": "third_party/libtommath/",
+      "notice_files": [
+        "licenses/LibTomMath_Unlicense.txt",
+        "third_party/libtommath/LICENSE"
+      ],
+      "bundled_source": true,
+      "version": null,
+      "notes": ""
+    },
+    {
+      "name": "LibTomMath native compatibility shim",
+      "license_expression": "GPL-3.0-or-later",
+      "source_path": "third_party/libtommath/native_random_stubs.c",
+      "notice_files": [
+        "licenses/GPL-3.0.txt"
+      ],
+      "bundled_source": true,
+      "version": null,
+      "notes": "Separate NumOS shim, not Unlicense; empty for firmware targets."
+    },
+    {
+      "name": "TinyUSB Arduino snapshot",
+      "license_expression": "MIT",
+      "source_path": "third_party/arduino_tinyusb/",
+      "notice_files": [
+        "licenses/TinyUSB_MIT.txt",
+        "third_party/arduino_tinyusb/tinyusb/LICENSE",
+        "third_party/arduino_tinyusb/SOURCE.json"
+      ],
+      "bundled_source": true,
+      "version": "88c7f0b81 (recorded snapshot)",
+      "notes": ""
+    },
+    {
+      "name": "Adafruit font",
+      "license_expression": "BSD-3-Clause",
+      "source_path": "third_party/adafruit_font/",
+      "notice_files": [
+        "licenses/Adafruit_font_BSD.txt",
+        "third_party/adafruit_font/LICENSE"
+      ],
+      "bundled_source": true,
+      "version": null,
+      "notes": ""
+    },
+    {
+      "name": "TinyMT material within Giac",
+      "license_expression": "BSD-3-Clause",
+      "source_path": "third_party/giac/src/tinymt32.h",
+      "notice_files": [
+        "licenses/TinyMT_BSD-3-Clause.txt"
+      ],
+      "bundled_source": true,
+      "version": null,
+      "notes": "Exact pre-Giac revision not established."
+    },
+    {
+      "name": "CLAPACK headers within Giac",
+      "license_expression": "BSD-3-Clause",
+      "source_path": "third_party/giac/src/clapack.h",
+      "notice_files": [
+        "licenses/Giac_CLAPACK_notice.txt",
+        "third_party/giac/CLAPACK-COPYING"
+      ],
+      "bundled_source": true,
+      "version": null,
+      "notes": ""
+    },
+    {
+      "name": "GL2PS header within Giac",
+      "license_expression": "LGPL-2.0-or-later OR LicenseRef-GL2PS-2.0",
+      "source_path": "third_party/giac/src/gl2ps.h",
+      "notice_files": [
+        "licenses/Giac_GL2PS_notice.txt",
+        "third_party/giac/COPYING.LGPL",
+        "third_party/giac/COPYING.GL2PS"
+      ],
+      "bundled_source": true,
+      "version": null,
+      "notes": "Retained vendor header; not enabled by the current embedded HAVE_LIBGL2PS configuration."
+    },
+    {
+      "name": "Arduino-ESP32",
+      "license_expression": "LGPL-2.1-or-later",
+      "source_path": null,
+      "notice_files": [
+        "licenses/Arduino_ESP32_notice.txt",
+        "licenses/LGPL-2.1.txt"
+      ],
+      "bundled_source": false,
+      "version": "3.3.12",
+      "notes": "External build dependency/component; full matching source not bundled in this source-only archive. Verify actual build component set before binary distribution."
+    },
+    {
+      "name": "ESP-IDF",
+      "license_expression": "Apache-2.0 AND LicenseRef-IDF-Components",
+      "source_path": null,
+      "notice_files": [
+        "licenses/ESP_IDF_notice.txt",
+        "licenses/Apache-2.0.txt"
+      ],
+      "bundled_source": false,
+      "version": "5.5.5",
+      "notes": "External build dependency/component; full matching source not bundled in this source-only archive. Verify actual build component set before binary distribution."
+    },
+    {
+      "name": "FreeRTOS ESP-IDF SMP",
+      "license_expression": "MIT",
+      "source_path": null,
+      "notice_files": [
+        "licenses/FreeRTOS_MIT.txt"
+      ],
+      "bundled_source": false,
+      "version": "10.5.1 (recorded build)",
+      "notes": "External build dependency/component; full matching source not bundled in this source-only archive. Verify actual build component set before binary distribution."
+    },
+    {
+      "name": "Adafruit GFX",
+      "license_expression": "BSD-3-Clause",
+      "source_path": null,
+      "notice_files": [
+        "licenses/Adafruit_GFX_BSD.txt"
+      ],
+      "bundled_source": false,
+      "version": "1.12.6",
+      "notes": "External build dependency/component; full matching source not bundled in this source-only archive. Verify actual build component set before binary distribution."
+    },
+    {
+      "name": "Adafruit ILI9341",
+      "license_expression": "BSD-3-Clause",
+      "source_path": null,
+      "notice_files": [
+        "licenses/Adafruit_ILI9341_notice.txt"
+      ],
+      "bundled_source": false,
+      "version": "1.6.2",
+      "notes": "External build dependency/component; full matching source not bundled in this source-only archive. Verify actual build component set before binary distribution."
+    },
+    {
+      "name": "Adafruit BusIO",
+      "license_expression": "MIT",
+      "source_path": null,
+      "notice_files": [
+        "licenses/Adafruit_BusIO_MIT.txt"
+      ],
+      "bundled_source": false,
+      "version": "1.17.4",
+      "notes": "External build dependency/component; full matching source not bundled in this source-only archive. Verify actual build component set before binary distribution."
+    },
+    {
+      "name": "FatFs",
+      "license_expression": "LicenseRef-FatFs",
+      "source_path": null,
+      "notice_files": [
+        "licenses/FatFs_notice.txt"
+      ],
+      "bundled_source": false,
+      "version": "R0.15 w/patch2",
+      "notes": "External build dependency/component; full matching source not bundled in this source-only archive. Verify actual build component set before binary distribution."
+    },
+    {
+      "name": "GCC runtime",
+      "license_expression": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "source_path": null,
+      "notice_files": [
+        "licenses/GPL-3.0.txt",
+        "licenses/GCC_RUNTIME_EXCEPTION.txt"
+      ],
+      "bundled_source": false,
+      "version": "toolchain dependent",
+      "notes": "External build dependency/component; full matching source not bundled in this source-only archive. Verify actual build component set before binary distribution."
+    },
+    {
+      "name": "Newlib",
+      "license_expression": "LicenseRef-Newlib-Notices",
+      "source_path": null,
+      "notice_files": [
+        "licenses/Newlib_notices.txt"
+      ],
+      "bundled_source": false,
+      "version": "toolchain dependent",
+      "notes": "External build dependency/component; full matching source not bundled in this source-only archive. Verify actual build component set before binary distribution."
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "id": "amortization",
+  "title": "Amortization schedule",
+  "description": "Fixed-rate end-period schedule to 120 periods. Rows=[period,payment,interest,principal,balance]. Stable annuity recurrence.",
+  "inputs": [
+    {
+      "name": "principal",
+      "label": "Principal",
+      "default": "1000"
+    },
+    {
+      "name": "rate",
+      "label": "Rate per period",
+      "default": "0.01"
+    },
+    {
+      "name": "periods",
+      "label": "Integer number of periods",
+      "default": "4"
+    }
+  ],
+  "code": [
+    {
+      "assert": "gt(principal,0)",
+      "message": "Principal must be positive"
+    },
+    {
+      "assert": "ge(rate,0)",
+      "message": "Rate per period must be nonnegative"
+    },
+    {
+      "assert": "gt(periods,0)",
+      "message": "Period count must be positive"
+    },
+    {
+      "assert": "le(periods,120)",
+      "message": "At most 120 periods are supported"
+    },
+    {
+      "set": "n",
+      "expr": "floor(periods)"
+    },
+    {
+      "assert": "eq(n,periods)",
+      "message": "Period count must be an integer"
+    },
+    {
+      "set": "factor",
+      "expr": "0"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "factor",
+          "expr": "(factor+1)/(1+rate)"
+        }
+      ]
+    },
+    {
+      "set": "payment",
+      "expr": "principal/factor"
+    },
+    {
+      "set": "bal",
+      "expr": "principal"
+    },
+    {
+      "set": "rows",
+      "expr": "zeros(n,5)"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "interest",
+          "expr": "bal*rate"
+        },
+        {
+          "set": "prin",
+          "expr": "payment-interest"
+        },
+        {
+          "if": "eq(i,n-1)",
+          "then": [
+            {
+              "set": "prin",
+              "expr": "bal"
+            },
+            {
+              "set": "payment",
+              "expr": "interest+bal"
+            }
+          ]
+        },
+        {
+          "set": "bal",
+          "expr": "bal-prin"
+        },
+        {
+          "if": "lt(bal,0)",
+          "then": [
+            {
+              "set": "bal",
+              "expr": "0"
+            }
+          ]
+        },
+        {
+          "set": "rows",
+          "index": [
+            "i",
+            "0"
+          ],
+          "expr": "i+1"
+        },
+        {
+          "set": "rows",
+          "index": [
+            "i",
+            "1"
+          ],
+          "expr": "payment"
+        },
+        {
+          "set": "rows",
+          "index": [
+            "i",
+            "2"
+          ],
+          "expr": "interest"
+        },
+        {
+          "set": "rows",
+          "index": [
+            "i",
+            "3"
+          ],
+          "expr": "prin"
+        },
+        {
+          "set": "rows",
+          "index": [
+            "i",
+            "4"
+          ],
+          "expr": "bal"
+        }
+      ]
+    },
+    {
+      "return": "rows"
+    }
+  ]
+}

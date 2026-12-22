@@ -1,0 +1,320 @@
+{
+  "version": 1,
+  "id": "power_iteration",
+  "title": "Dominant eigenpair",
+  "description": "Power method for symmetric matrices to 8x8. Returns [eigenvalue, unit vector, residual, change]. Fails convergence checks.",
+  "inputs": [
+    {
+      "name": "a",
+      "label": "Symmetric matrix (1..8)",
+      "default": "[[2,1],[1,2]]"
+    },
+    {
+      "name": "x0",
+      "label": "Nonzero initial vector",
+      "default": "[1,0.5]"
+    },
+    {
+      "name": "max_iter",
+      "label": "Integer iterations (1..200)",
+      "default": "100"
+    },
+    {
+      "name": "tol",
+      "label": "Positive tolerance",
+      "default": "1e-10"
+    }
+  ],
+  "code": [
+    {
+      "set": "n",
+      "expr": "len(a)"
+    },
+    {
+      "assert": "ge(n,1)",
+      "message": "Matrix must not be empty"
+    },
+    {
+      "assert": "le(n,8)",
+      "message": "At most 8x8 matrices are supported"
+    },
+    {
+      "assert": "eq(len(x0),n)",
+      "message": "Initial vector length must match matrix"
+    },
+    {
+      "assert": "gt(max_iter,0)",
+      "message": "max_iter must be positive"
+    },
+    {
+      "assert": "le(max_iter,200)",
+      "message": "At most 200 iterations are supported"
+    },
+    {
+      "assert": "gt(tol,0)",
+      "message": "Tolerance must be positive"
+    },
+    {
+      "set": "iterations",
+      "expr": "floor(max_iter)"
+    },
+    {
+      "assert": "eq(iterations,max_iter)",
+      "message": "max_iter must be an integer"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "assert": "eq(len(at(a,i)),n)",
+          "message": "Matrix must be square"
+        }
+      ]
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "for": "j",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "assert": "le(abs(at(a,i,j)-at(a,j,i)),1e-12)",
+              "message": "Matrix must be symmetric within 1e-12"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "set": "norm",
+      "expr": "0"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "norm",
+          "expr": "norm+at(x0,i)*at(x0,i)"
+        }
+      ]
+    },
+    {
+      "assert": "gt(norm,0)",
+      "message": "Initial vector must be nonzero"
+    },
+    {
+      "set": "x",
+      "expr": "zeros(n)"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "x",
+          "index": [
+            "i"
+          ],
+          "expr": "at(x0,i)/sqrt(norm)"
+        }
+      ]
+    },
+    {
+      "set": "lambda_prev",
+      "expr": "0"
+    },
+    {
+      "set": "delta",
+      "expr": "1e300"
+    },
+    {
+      "set": "resid",
+      "expr": "1e300"
+    },
+    {
+      "set": "lambda",
+      "expr": "0"
+    },
+    {
+      "for": "k",
+      "from": "0",
+      "to": "iterations-1",
+      "do": [
+        {
+          "set": "v",
+          "expr": "zeros(n)"
+        },
+        {
+          "for": "i",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "set": "sum",
+              "expr": "0"
+            },
+            {
+              "for": "j",
+              "from": "0",
+              "to": "n-1",
+              "do": [
+                {
+                  "set": "sum",
+                  "expr": "sum+at(a,i,j)*at(x,j)"
+                }
+              ]
+            },
+            {
+              "set": "v",
+              "index": [
+                "i"
+              ],
+              "expr": "sum"
+            }
+          ]
+        },
+        {
+          "set": "norm",
+          "expr": "0"
+        },
+        {
+          "for": "i",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "set": "norm",
+              "expr": "norm+at(v,i)*at(v,i)"
+            }
+          ]
+        },
+        {
+          "assert": "gt(norm,1e-30)",
+          "message": "Power iteration reached a zero vector"
+        },
+        {
+          "set": "x",
+          "expr": "zeros(n)"
+        },
+        {
+          "for": "i",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "set": "x",
+              "index": [
+                "i"
+              ],
+              "expr": "at(v,i)/sqrt(norm)"
+            }
+          ]
+        },
+        {
+          "set": "num",
+          "expr": "0"
+        },
+        {
+          "set": "den",
+          "expr": "0"
+        },
+        {
+          "for": "i",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "set": "row",
+              "expr": "0"
+            },
+            {
+              "for": "j",
+              "from": "0",
+              "to": "n-1",
+              "do": [
+                {
+                  "set": "row",
+                  "expr": "row+at(a,i,j)*at(x,j)"
+                }
+              ]
+            },
+            {
+              "set": "num",
+              "expr": "num+at(x,i)*row"
+            },
+            {
+              "set": "den",
+              "expr": "den+at(x,i)*at(x,i)"
+            }
+          ]
+        },
+        {
+          "set": "lambda",
+          "expr": "num/den"
+        },
+        {
+          "set": "delta",
+          "expr": "abs(lambda-lambda_prev)"
+        },
+        {
+          "set": "lambda_prev",
+          "expr": "lambda"
+        },
+        {
+          "set": "res2",
+          "expr": "0"
+        },
+        {
+          "for": "i",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "set": "row",
+              "expr": "0"
+            },
+            {
+              "for": "j",
+              "from": "0",
+              "to": "n-1",
+              "do": [
+                {
+                  "set": "row",
+                  "expr": "row+at(a,i,j)*at(x,j)"
+                }
+              ]
+            },
+            {
+              "set": "res2",
+              "expr": "res2+(row-lambda*at(x,i))*(row-lambda*at(x,i))"
+            }
+          ]
+        },
+        {
+          "set": "resid",
+          "expr": "sqrt(res2)"
+        }
+      ]
+    },
+    {
+      "assert": "le(resid,tol*(1+abs(lambda)))",
+      "message": "Power iteration did not meet the residual tolerance; dominant eigenpair is not certified"
+    },
+    {
+      "assert": "le(delta,sqrt(tol)*(1+abs(lambda)))",
+      "message": "Eigenvalue estimate did not stabilize; spectral gap may be too small or iteration limit too low"
+    },
+    {
+      "return": "[lambda,x,resid,delta]"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+Derivatives
+diff(expression,x)
+diff(expression,x,2)
+partial(expression,x,2)
+ndiff(expression,x,at,order)
+
+Integrals
+integrate(expression,x)
+integrate(expression,x,C)
+integrate(expression,x,lower,upper)
+doubleintegrate(expression,x,y)
+doubleintegrate(expression,x,a,b,y,c,d)
+
+Numeric integration: nintegrate(expr,x,a,b)
+Derivative order: 1..16 symbolic, 1..2 numeric
+Numerical calculus uses NORMAL mode.
+CERT32/48 support closed real elementary expressions.

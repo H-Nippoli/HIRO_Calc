@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "id": "inverse",
+  "title": "Matrix inverse",
+  "description": "Partial-pivot Gauss-Jordan inverse to 8x8. Rejects pivots <= 1e-14 times the largest input magnitude.",
+  "inputs": [
+    {
+      "name": "a",
+      "label": "Square matrix (1..8 rows)",
+      "default": "[[4,7],[2,6]]"
+    }
+  ],
+  "code": [
+    {
+      "assert": "le(len(a),8)",
+      "message": "Matrix order must be at most 8"
+    },
+    {
+      "assert": "ge(len(a),1)",
+      "message": "Matrix must not be empty"
+    },
+    {
+      "set": "n",
+      "expr": "len(a)"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "assert": "eq(len(at(a,i)),n)",
+          "message": "Matrix must be square"
+        }
+      ]
+    },
+    {
+      "set": "maxa",
+      "expr": "0"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "for": "j",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "if": "gt(abs(at(a,i,j)),maxa)",
+              "then": [
+                {
+                  "set": "maxa",
+                  "expr": "abs(at(a,i,j))"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assert": "gt(maxa,0)",
+      "message": "Zero matrix is singular"
+    },
+    {
+      "set": "pivot_tol",
+      "expr": "maxa*1e-14"
+    },
+    {
+      "set": "inv",
+      "expr": "zeros(n,n)"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "inv",
+          "index": [
+            "i",
+            "i"
+          ],
+          "expr": "1"
+        }
+      ]
+    },
+    {
+      "for": "k",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "p",
+          "expr": "k"
+        },
+        {
+          "set": "best",
+          "expr": "abs(at(a,k,k))"
+        },
+        {
+          "for": "r",
+          "from": "k+1",
+          "to": "n-1",
+          "do": [
+            {
+              "if": "gt(abs(at(a,r,k)),best)",
+              "then": [
+                {
+                  "set": "best",
+                  "expr": "abs(at(a,r,k))"
+                },
+                {
+                  "set": "p",
+                  "expr": "r"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "assert": "gt(best,pivot_tol)",
+          "message": "Matrix is singular or too ill-conditioned"
+        },
+        {
+          "for": "j",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "if": "ne(p,k)",
+              "then": [
+                {
+                  "set": "tmp",
+                  "expr": "at(a,k,j)"
+                },
+                {
+                  "set": "a",
+                  "index": [
+                    "k",
+                    "j"
+                  ],
+                  "expr": "at(a,p,j)"
+                },
+                {
+                  "set": "a",
+                  "index": [
+                    "p",
+                    "j"
+                  ],
+                  "expr": "tmp"
+                },
+                {
+                  "set": "tmp2",
+                  "expr": "at(inv,k,j)"
+                },
+                {
+                  "set": "inv",
+                  "index": [
+                    "k",
+                    "j"
+                  ],
+                  "expr": "at(inv,p,j)"
+                },
+                {
+                  "set": "inv",
+                  "index": [
+                    "p",
+                    "j"
+                  ],
+                  "expr": "tmp2"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "set": "pivot",
+          "expr": "at(a,k,k)"
+        },
+        {
+          "for": "j",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "set": "a",
+              "index": [
+                "k",
+                "j"
+              ],
+              "expr": "at(a,k,j)/pivot"
+            },
+            {
+              "set": "inv",
+              "index": [
+                "k",
+                "j"
+              ],
+              "expr": "at(inv,k,j)/pivot"
+            }
+          ]
+        },
+        {
+          "for": "r",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "if": "ne(r,k)",
+              "then": [
+                {
+                  "set": "factor",
+                  "expr": "at(a,r,k)"
+                },
+                {
+                  "for": "j",
+                  "from": "0",
+                  "to": "n-1",
+                  "do": [
+                    {
+                      "set": "a",
+                      "index": [
+                        "r",
+                        "j"
+                      ],
+                      "expr": "at(a,r,j)-factor*at(a,k,j)"
+                    },
+                    {
+                      "set": "inv",
+                      "index": [
+                        "r",
+                        "j"
+                      ],
+                      "expr": "at(inv,r,j)-factor*at(inv,k,j)"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": "inv"
+    }
+  ]
+}

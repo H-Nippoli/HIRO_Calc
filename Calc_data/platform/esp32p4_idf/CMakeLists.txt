@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.20)
+if(NOT DEFINED IDF_TARGET)
+    set(IDF_TARGET esp32p4)
+endif()
+set(COMPONENTS main)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+if(IDF_TARGET STREQUAL "esp32p4")
+    set(DENTAKU_PROJECT_NAME dentaku_p4)
+elseif(IDF_TARGET STREQUAL "esp32s3")
+    set(DENTAKU_PROJECT_NAME dentaku_s3)
+else()
+    message(FATAL_ERROR "Unsupported Dentaku target: ${IDF_TARGET}")
+endif()
+project(${DENTAKU_PROJECT_NAME})
+
+# Override Function EV pins for all Arduino library translation units.
+# In particular, stock SD_MMC toggles GPIO45 and enables LDO4.
+idf_component_get_property(dentaku_arduino_lib arduino COMPONENT_LIB)
+if(IDF_TARGET STREQUAL "esp32p4")
+    set(dentaku_variant "dentaku_p4")
+else()
+    set(dentaku_variant "dentaku_s3")
+endif()
+target_include_directories(${dentaku_arduino_lib} BEFORE PUBLIC
+    "${CMAKE_CURRENT_LIST_DIR}/variants/${dentaku_variant}")
+target_compile_definitions(${dentaku_arduino_lib} PUBLIC ARDUINO_USB_MODE=0 ARDUINO_USB_CDC_ON_BOOT=0)

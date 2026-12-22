@@ -1,0 +1,23 @@
+SI prefixes
+T tera 1e12
+G giga 1e9
+M mega 1e6
+k kilo 1e3
+m milli 1e-3
+u micro 1e-6
+n nano 1e-9
+p pico 1e-12
+
+Units
+Hz = 1/s
+N = kg*m/s^2
+J = N*m
+W = J/s
+C = A*s
+V = W/A
+ohms = V/A
+F = C/V
+H = V*s/A
+
+Angles: rad = deg*pi/180
+Temperature: K = degC + 273.15

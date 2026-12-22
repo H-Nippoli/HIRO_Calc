@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "id": "histogram",
+  "title": "Histogram counts",
+  "description": "Equal-width bins on [lo,hi]; the last bin includes hi. Returns counts; edge k is lo+k*(hi-lo)/bins.",
+  "inputs": [
+    {
+      "name": "x",
+      "label": "Values (1..4096)",
+      "default": "[0,0.5,1,1.5,2]"
+    },
+    {
+      "name": "lo",
+      "label": "Lower bound",
+      "default": "0"
+    },
+    {
+      "name": "hi",
+      "label": "Upper bound",
+      "default": "2"
+    },
+    {
+      "name": "bins",
+      "label": "Integer bin count (1..128)",
+      "default": "4"
+    }
+  ],
+  "code": [
+    {
+      "set": "n",
+      "expr": "len(x)"
+    },
+    {
+      "assert": "ge(n,1)",
+      "message": "At least one value is required"
+    },
+    {
+      "assert": "le(n,4096)",
+      "message": "At most 4096 values are supported"
+    },
+    {
+      "assert": "gt(bins,0)",
+      "message": "Bin count must be positive"
+    },
+    {
+      "assert": "le(bins,128)",
+      "message": "At most 128 bins are supported"
+    },
+    {
+      "set": "B",
+      "expr": "floor(bins)"
+    },
+    {
+      "assert": "eq(B,bins)",
+      "message": "Bin count must be an integer"
+    },
+    {
+      "assert": "gt(hi,lo)",
+      "message": "hi must be greater than lo"
+    },
+    {
+      "set": "counts",
+      "expr": "zeros(B)"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "assert": "ge(at(x,i),lo)",
+          "message": "Every value must be within [lo, hi]"
+        },
+        {
+          "assert": "le(at(x,i),hi)",
+          "message": "Every value must be within [lo, hi]"
+        },
+        {
+          "set": "b",
+          "expr": "floor((at(x,i)-lo)*B/(hi-lo))"
+        },
+        {
+          "if": "eq(b,B)",
+          "then": [
+            {
+              "set": "b",
+              "expr": "B-1"
+            }
+          ]
+        },
+        {
+          "set": "counts",
+          "index": [
+            "b"
+          ],
+          "expr": "at(counts,b)+1"
+        }
+      ]
+    },
+    {
+      "return": "counts"
+    }
+  ]
+}

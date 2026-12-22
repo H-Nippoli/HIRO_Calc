@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "id": "rref",
+  "title": "Reduced row echelon form",
+  "description": "Gauss-Jordan RREF to 8x8. Pivot tolerance is 1e-12 times the largest input magnitude.",
+  "inputs": [
+    {
+      "name": "a",
+      "label": "Matrix (1..8 by 1..8)",
+      "default": "[[1,2,3],[2,4,6]]"
+    }
+  ],
+  "code": [
+    {
+      "set": "m",
+      "expr": "len(a)"
+    },
+    {
+      "assert": "le(m,8)",
+      "message": "At most 8 rows are supported"
+    },
+    {
+      "assert": "ge(m,1)",
+      "message": "Matrix must not be empty"
+    },
+    {
+      "set": "n",
+      "expr": "len(at(a,0))"
+    },
+    {
+      "assert": "le(n,8)",
+      "message": "At most 8 columns are supported"
+    },
+    {
+      "assert": "ge(n,1)",
+      "message": "Matrix must not be empty"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "m-1",
+      "do": [
+        {
+          "assert": "eq(len(at(a,i)),n)",
+          "message": "Matrix rows must have equal length"
+        }
+      ]
+    },
+    {
+      "set": "maxa",
+      "expr": "0"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "m-1",
+      "do": [
+        {
+          "for": "j",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "if": "gt(abs(at(a,i,j)),maxa)",
+              "then": [
+                {
+                  "set": "maxa",
+                  "expr": "abs(at(a,i,j))"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "set": "tol",
+      "expr": "maxa*1e-12"
+    },
+    {
+      "set": "pivot",
+      "expr": "0"
+    },
+    {
+      "for": "c",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "if": "lt(pivot,m)",
+          "then": [
+            {
+              "set": "p",
+              "expr": "pivot"
+            },
+            {
+              "set": "best",
+              "expr": "0"
+            },
+            {
+              "for": "r",
+              "from": "pivot",
+              "to": "m-1",
+              "do": [
+                {
+                  "if": "gt(abs(at(a,r,c)),best)",
+                  "then": [
+                    {
+                      "set": "best",
+                      "expr": "abs(at(a,r,c))"
+                    },
+                    {
+                      "set": "p",
+                      "expr": "r"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "if": "gt(best,tol)",
+              "then": [
+                {
+                  "for": "j",
+                  "from": "0",
+                  "to": "n-1",
+                  "do": [
+                    {
+                      "if": "ne(p,pivot)",
+                      "then": [
+                        {
+                          "set": "tmp",
+                          "expr": "at(a,pivot,j)"
+                        },
+                        {
+                          "set": "a",
+                          "index": [
+                            "pivot",
+                            "j"
+                          ],
+                          "expr": "at(a,p,j)"
+                        },
+                        {
+                          "set": "a",
+                          "index": [
+                            "p",
+                            "j"
+                          ],
+                          "expr": "tmp"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "set": "pv",
+                  "expr": "at(a,pivot,c)"
+                },
+                {
+                  "for": "j",
+                  "from": "0",
+                  "to": "n-1",
+                  "do": [
+                    {
+                      "set": "a",
+                      "index": [
+                        "pivot",
+                        "j"
+                      ],
+                      "expr": "at(a,pivot,j)/pv"
+                    }
+                  ]
+                },
+                {
+                  "for": "r",
+                  "from": "0",
+                  "to": "m-1",
+                  "do": [
+                    {
+                      "if": "ne(r,pivot)",
+                      "then": [
+                        {
+                          "set": "fac",
+                          "expr": "at(a,r,c)"
+                        },
+                        {
+                          "for": "j",
+                          "from": "0",
+                          "to": "n-1",
+                          "do": [
+                            {
+                              "set": "a",
+                              "index": [
+                                "r",
+                                "j"
+                              ],
+                              "expr": "at(a,r,j)-fac*at(a,pivot,j)"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "set": "pivot",
+                  "expr": "pivot+1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": "a"
+    }
+  ]
+}

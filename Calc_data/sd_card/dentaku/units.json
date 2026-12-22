@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "units": [
+    {
+      "symbol": "bar",
+      "label": "bar",
+      "category": "Engineering",
+      "scale": 100000,
+      "dimension": [1, -1, -2, 0, 0, 0, 0, 0]
+    },
+    {
+      "symbol": "molar",
+      "label": "molar concentration",
+      "category": "Chemistry",
+      "scale": 1000,
+      "dimension": [0, -3, 0, 0, 0, 1, 0, 0]
+    }
+  ]
+}

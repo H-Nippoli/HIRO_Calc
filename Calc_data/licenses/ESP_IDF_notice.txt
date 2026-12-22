@@ -1,0 +1,10 @@
+/*
+ * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+ESP-IDF 5.5.5 (Arduino-ESP32 3.3.12).
+Espressif source uses Apache-2.0; individual component notices apply.
+Source: https://github.com/espressif/esp-idf/tree/v5.5.5
+See Apache-2.0.txt, FreeRTOS_MIT.txt and Newlib_notices.txt.

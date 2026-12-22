@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "id": "finance_value",
+  "title": "Future value with payments",
+  "description": "Future value from PV and signed periodic PMT. timing=0 end, 1 beginning. Recurrence handles zero rates exactly.",
+  "inputs": [
+    {
+      "name": "pv",
+      "label": "Present value (signed)",
+      "default": "1000"
+    },
+    {
+      "name": "pmt",
+      "label": "Signed payment each period",
+      "default": "100"
+    },
+    {
+      "name": "rate",
+      "label": "Rate per period (> -1)",
+      "default": "0.05"
+    },
+    {
+      "name": "periods",
+      "label": "Integer periods (1..10000)",
+      "default": "12"
+    },
+    {
+      "name": "timing",
+      "label": "0 ordinary, 1 due",
+      "default": "0"
+    }
+  ],
+  "code": [
+    {
+      "assert": "gt(periods,0)",
+      "message": "Period count must be positive"
+    },
+    {
+      "assert": "le(periods,10000)",
+      "message": "At most 10000 periods are supported"
+    },
+    {
+      "set": "n",
+      "expr": "floor(periods)"
+    },
+    {
+      "assert": "eq(n,periods)",
+      "message": "Period count must be an integer"
+    },
+    {
+      "assert": "gt(rate,-1)",
+      "message": "Rate per period must be greater than -1"
+    },
+    {
+      "assert": "ge(timing,0)",
+      "message": "timing must be 0 or 1"
+    },
+    {
+      "assert": "le(timing,1)",
+      "message": "timing must be 0 or 1"
+    },
+    {
+      "set": "tm",
+      "expr": "floor(timing)"
+    },
+    {
+      "assert": "eq(tm,timing)",
+      "message": "timing must be an integer"
+    },
+    {
+      "set": "fv",
+      "expr": "pv"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "fv",
+          "expr": "fv*(1+rate)+pmt*(1+rate*tm)"
+        }
+      ]
+    },
+    {
+      "return": "fv"
+    }
+  ]
+}

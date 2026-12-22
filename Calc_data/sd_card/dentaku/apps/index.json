@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "id": "inverse",
+      "title": "Matrix inverse",
+      "file": "inverse.json"
+    },
+    {
+      "id": "rref",
+      "title": "Reduced row echelon form",
+      "file": "rref.json"
+    },
+    {
+      "id": "linear_regression",
+      "title": "Simple linear regression",
+      "file": "linear_regression.json"
+    },
+    {
+      "id": "z_test",
+      "title": "One-sample z test",
+      "file": "z_test.json"
+    },
+    {
+      "id": "tvm_payment",
+      "title": "TVM payment",
+      "file": "tvm_payment.json"
+    },
+    {
+      "id": "amortization",
+      "title": "Amortization schedule",
+      "file": "amortization.json"
+    },
+    {
+      "id": "triangle_sss",
+      "title": "Triangle from three sides",
+      "file": "triangle_sss.json"
+    },
+    {
+      "id": "ode_rk4",
+      "title": "Linear ODE RK4",
+      "file": "ode_rk4.json"
+    },
+    {
+      "id": "power_iteration",
+      "title": "Dominant eigenpair",
+      "file": "power_iteration.json"
+    },
+    {
+      "id": "covariance",
+      "title": "Sample covariance & correlation",
+      "file": "covariance.json"
+    },
+    {
+      "id": "histogram",
+      "title": "Histogram counts",
+      "file": "histogram.json"
+    },
+    {
+      "id": "temperature",
+      "title": "Temperature conversion",
+      "file": "temperature.json"
+    },
+    {
+      "id": "base_digits",
+      "title": "Integer base digits",
+      "file": "base_digits.json"
+    },
+    {
+      "id": "symmetric_eigen",
+      "title": "Symmetric eigenpairs",
+      "file": "symmetric_eigen.json"
+    },
+    {
+      "id": "finance_value",
+      "title": "Future value with payments",
+      "file": "finance_value.json"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+SI defining constants (exact)
+Source: BIPM SI defining constants
+c = 299792458 m/s
+h = 6.62607015e-34 J*s
+e = 1.602176634e-19 C
+k = 1.380649e-23 J/K
+NA = 6.02214076e23 1/mol
+Cs frequency = 9192631770 Hz
+Kcd = 683 lm/W
+
+These values define SI units.
+Measured quantities carry their own uncertainty.

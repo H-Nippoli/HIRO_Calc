@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "id": "covariance",
+  "title": "Sample covariance & correlation",
+  "description": "Rows=observations, columns=variables. Returns [means, sample covariance (n-1), correlation]. Zero-variance correlations are 0.",
+  "inputs": [
+    {
+      "name": "data",
+      "label": "Observation rows (2..1024 x 1..8)",
+      "default": "[[1,2],[2,4],[3,5]]"
+    }
+  ],
+  "code": [
+    {
+      "set": "n",
+      "expr": "len(data)"
+    },
+    {
+      "assert": "ge(n,2)",
+      "message": "At least two observations are required"
+    },
+    {
+      "assert": "le(n,1024)",
+      "message": "At most 1024 observations are supported"
+    },
+    {
+      "set": "p",
+      "expr": "len(at(data,0))"
+    },
+    {
+      "assert": "ge(p,1)",
+      "message": "At least one variable is required"
+    },
+    {
+      "assert": "le(p,8)",
+      "message": "At most 8 variables are supported"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "assert": "eq(len(at(data,i)),p)",
+          "message": "Rows must have equal length"
+        }
+      ]
+    },
+    {
+      "set": "means",
+      "expr": "zeros(p)"
+    },
+    {
+      "for": "j",
+      "from": "0",
+      "to": "p-1",
+      "do": [
+        {
+          "set": "sum",
+          "expr": "0"
+        },
+        {
+          "for": "i",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "set": "sum",
+              "expr": "sum+at(data,i,j)"
+            }
+          ]
+        },
+        {
+          "set": "means",
+          "index": [
+            "j"
+          ],
+          "expr": "sum/n"
+        }
+      ]
+    },
+    {
+      "set": "cov",
+      "expr": "zeros(p,p)"
+    },
+    {
+      "set": "corr",
+      "expr": "zeros(p,p)"
+    },
+    {
+      "for": "j",
+      "from": "0",
+      "to": "p-1",
+      "do": [
+        {
+          "for": "k",
+          "from": "0",
+          "to": "p-1",
+          "do": [
+            {
+              "set": "sum",
+              "expr": "0"
+            },
+            {
+              "for": "i",
+              "from": "0",
+              "to": "n-1",
+              "do": [
+                {
+                  "set": "di",
+                  "expr": "at(data,i,j)-at(means,j)"
+                },
+                {
+                  "set": "dk",
+                  "expr": "at(data,i,k)-at(means,k)"
+                },
+                {
+                  "set": "sum",
+                  "expr": "sum+di*dk"
+                }
+              ]
+            },
+            {
+              "set": "cov",
+              "index": [
+                "j",
+                "k"
+              ],
+              "expr": "sum/(n-1)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "for": "j",
+      "from": "0",
+      "to": "p-1",
+      "do": [
+        {
+          "for": "k",
+          "from": "0",
+          "to": "p-1",
+          "do": [
+            {
+              "if": "gt(at(cov,j,j)*at(cov,k,k),0)",
+              "then": [
+                {
+                  "set": "corr",
+                  "index": [
+                    "j",
+                    "k"
+                  ],
+                  "expr": "at(cov,j,k)/sqrt(at(cov,j,j)*at(cov,k,k))"
+                }
+              ]
+            },
+            {
+              "if": "gt(at(corr,j,k),1)",
+              "then": [
+                {
+                  "set": "corr",
+                  "index": [
+                    "j",
+                    "k"
+                  ],
+                  "expr": "1"
+                }
+              ]
+            },
+            {
+              "if": "lt(at(corr,j,k),-1)",
+              "then": [
+                {
+                  "set": "corr",
+                  "index": [
+                    "j",
+                    "k"
+                  ],
+                  "expr": "-1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": "[means,cov,corr]"
+    }
+  ]
+}

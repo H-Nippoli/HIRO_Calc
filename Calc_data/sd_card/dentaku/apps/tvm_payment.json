@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "id": "tvm_payment",
+  "title": "TVM payment",
+  "description": "Payment for positive principal. timing=0 end period, 1 beginning. Stable recurrence handles zero and tiny rates.",
+  "inputs": [
+    {
+      "name": "principal",
+      "label": "Present value / principal",
+      "default": "10000"
+    },
+    {
+      "name": "rate",
+      "label": "Rate per period",
+      "default": "0.01"
+    },
+    {
+      "name": "periods",
+      "label": "Number of payments",
+      "default": "12"
+    },
+    {
+      "name": "timing",
+      "label": "0 ordinary, 1 due",
+      "default": "0"
+    }
+  ],
+  "code": [
+    {
+      "assert": "gt(principal,0)",
+      "message": "Principal must be positive"
+    },
+    {
+      "assert": "gt(periods,0)",
+      "message": "Number of periods must be positive"
+    },
+    {
+      "assert": "le(periods,10000)",
+      "message": "At most 10000 periods are supported"
+    },
+    {
+      "assert": "eq(floor(periods),periods)",
+      "message": "Period count must be an integer"
+    },
+    {
+      "assert": "ge(rate,0)",
+      "message": "Rate per period must be nonnegative"
+    },
+    {
+      "assert": "ge(timing,0)",
+      "message": "timing must be 0 ordinary or 1 due"
+    },
+    {
+      "assert": "eq(floor(timing),timing)",
+      "message": "Timing must be an integer"
+    },
+    {
+      "assert": "le(timing,1)",
+      "message": "timing must be 0 ordinary or 1 due"
+    },
+    {
+      "set": "factor",
+      "expr": "0"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "periods-1",
+      "do": [
+        {
+          "set": "factor",
+          "expr": "(factor+1)/(1+rate)"
+        }
+      ]
+    },
+    {
+      "set": "pmt",
+      "expr": "principal/factor"
+    },
+    {
+      "if": "eq(timing,1)",
+      "then": [
+        {
+          "set": "pmt",
+          "expr": "pmt/(1+rate)"
+        }
+      ]
+    },
+    {
+      "return": "pmt"
+    }
+  ]
+}

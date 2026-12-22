@@ -1,0 +1,19 @@
+Dentaku software licensing scope
+SPDX-License-Identifier: GPL-3.0-or-later
+
+The original software authored for this project is licensed under the GNU
+General Public License, version 3 or (at your option) any later version.
+The full license is provided in LICENSE and LICENSE-SOFTWARE.
+This grant covers original project code in core/, adapters/, graph/, ui/,
+platform/, tools/, tests/, examples/, and original root-level build scripts,
+CMake configuration, and dentaku*.hpp project configuration files.
+
+Existing third-party copyright and license notices take precedence for their
+respective material, including embedded/copied notices and generated license
+text in ui/license_text.hpp. Third-party code is not relicensed by this file.
+See licenses/COMPONENTS.json and NOTICE for the component inventory.
+
+This grant does not assign a license to CAD models, photographs, downloaded
+reference documents, hardware designs, arbitrary verification data, or other
+non-software assets. No endorsement by upstream authors is implied.
+The software is supplied without warranty under the applicable licenses.

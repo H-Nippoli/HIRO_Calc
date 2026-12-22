@@ -1,0 +1,19 @@
+Dentaku calculator software
+Copyright (C) 2026 Dentaku project contributors, for original contributions.
+Original project software: GPL-3.0-or-later; see LICENSE_SCOPE.txt and LICENSE.
+Third-party works retain their original copyright and license notices.
+
+This source distribution includes modified Giac/KhiCAS integration code.
+See third_party/giac/NUMOS_CHANGES.md for provenance and known uncertainties.
+The original NumOS notice is preserved as historical provenance; references
+there to Lua or old lib/ paths do not assert those components exist here.
+The authoritative inventory for this package is licenses/COMPONENTS.json.
+
+Complete license texts and notices are in licenses/. The calculator displays
+these in Home > Settings > Licenses. TinyMT BSD attribution is also included.
+No personal author name is required to replace the upstream author notices.
+
+This package is a SOURCE-ONLY distribution. Firmware images and hardware are
+not included. Binaries require matching Corresponding Source, build/install
+scripts, dependency sources/notices, applicable installation information and
+relinking materials before distribution. See DISTRIBUTION.html.

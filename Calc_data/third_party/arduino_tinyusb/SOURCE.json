@@ -1,0 +1,12 @@
+{
+  "builder": "6671d0bd65cdb9d4cc1001b759e8610de945a8d5",
+  "tinyusb_commit": "88c7f0b81",
+  "tinyusb_archive_sha256": "f5e29aa263d6cdf22fbd72db68934d9370669e1a70e2901b8e47d8deb35629c7",
+  "source": "https://github.com/hathach/tinyusb/commit/88c7f0b81",
+  "arduino_version": "3.3.12",
+  "note": "Source build for P4 v1.3; no precompiled post-v3 USB library is linked.",
+  "modifications": [
+    "include/tusb_config.h: CFG_TUH_ENABLED=0, device CDC only",
+    "Only src, LICENSE and the unused BSP include directory are bundled; examples/board implementations are omitted."
+  ]
+}

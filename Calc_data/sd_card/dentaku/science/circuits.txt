@@ -1,0 +1,23 @@
+Linear sinusoidal steady state
+Use NORMAL, imaginary j, angle rad/deg.
+Keep SI values: ohms, H, F, Hz.
+Angular frequency: w = 2*pi*f
+Resistor: ZR = R
+Inductor: ZL = j*w*L
+Capacitor: ZC = 1/(j*w*C)
+Series: Z = Z1+Z2
+Parallel: parallel(Z1,Z2)
+Current: I = V/Z
+Complex power (RMS): S = V*conj(I)
+P = re(S), Q = im(S), apparent = mag(S)
+Power factor: P/mag(S)
+
+rect(magnitude,phase) -> rectangular
+polar(z) -> [magnitude,phase]
+arg(z) uses current angle unit.
+conj(z) -> complex conjugate
+
+Circuit example: 100 ohms + 10mH at 1kHz
+polar(100+j*2*pi*1000*0.01)
+Current with 10V RMS:
+approx(10/(100+j*2*pi*1000*0.01))

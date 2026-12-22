@@ -1,0 +1,12 @@
+-std=gnu++17
+-fexceptions
+-DDOUBLEVAL
+-DGIAC_KHICAS
+-DNO_GUI
+-DGIAC_GENERIC
+-DEMBEDDED
+-DUSE_GMP_REPLACEMENTS
+-DUMAP
+-DHAVE_CONFIG_H
+-O2
+-fno-strict-aliasing

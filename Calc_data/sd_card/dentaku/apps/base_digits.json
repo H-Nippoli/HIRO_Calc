@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "id": "base_digits",
+  "title": "Integer base digits",
+  "description": "Converts integers through 2^53-1 to a sign and most-significant-first numeric digits (0..base-1).",
+  "inputs": [
+    {
+      "name": "value",
+      "label": "Integer input",
+      "default": "255"
+    },
+    {
+      "name": "base",
+      "label": "Integer base (2..16)",
+      "default": "16"
+    }
+  ],
+  "code": [
+    {
+      "set": "sign",
+      "expr": "1"
+    },
+    {
+      "assert": "ge(base,2)",
+      "message": "Base must be from 2 to 16"
+    },
+    {
+      "if": "lt(value,0)",
+      "then": [
+        {
+          "set": "sign",
+          "expr": "-1"
+        }
+      ]
+    },
+    {
+      "assert": "le(base,16)",
+      "message": "Base must be from 2 to 16"
+    },
+    {
+      "set": "b",
+      "expr": "floor(base)"
+    },
+    {
+      "assert": "eq(b,base)",
+      "message": "Base must be an integer"
+    },
+    {
+      "set": "magnitude",
+      "expr": "floor(abs(value))"
+    },
+    {
+      "assert": "eq(magnitude,abs(value))",
+      "message": "Value must be an integer"
+    },
+    {
+      "assert": "le(magnitude,9007199254740991)",
+      "message": "Magnitude exceeds exact integer range for double"
+    },
+    {
+      "set": "digits",
+      "expr": "zeros(1)"
+    },
+    {
+      "if": "eq(magnitude,0)",
+      "then": [
+        {
+          "set": "digits",
+          "index": [
+            "0"
+          ],
+          "expr": "0"
+        }
+      ],
+      "else": [
+        {
+          "set": "count",
+          "expr": "1"
+        },
+        {
+          "set": "tmp",
+          "expr": "magnitude"
+        },
+        {
+          "for": "k",
+          "from": "0",
+          "to": "52",
+          "do": [
+            {
+              "if": "gt(tmp,0)",
+              "then": [
+                {
+                  "set": "count",
+                  "expr": "count+1"
+                },
+                {
+                  "set": "tmp",
+                  "expr": "floor(tmp/b)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "set": "count",
+          "expr": "count-1"
+        },
+        {
+          "set": "digits",
+          "expr": "zeros(count)"
+        },
+        {
+          "set": "tmp",
+          "expr": "magnitude"
+        },
+        {
+          "for": "i",
+          "from": "0",
+          "to": "count-1",
+          "do": [
+            {
+              "set": "q",
+              "expr": "floor(tmp/b)"
+            },
+            {
+              "set": "digits",
+              "index": [
+                "count-1-i"
+              ],
+              "expr": "tmp-q*b"
+            },
+            {
+              "set": "tmp",
+              "expr": "q"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "return": "[sign,digits]"
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "id": "ode_rk4",
+  "title": "Linear ODE RK4",
+  "description": "Integrates y'=a*y+b*t+c from t0 to t1 with classical fourth-order Runge-Kutta. Returns [t1, y(t1)].",
+  "inputs": [
+    {
+      "name": "a",
+      "label": "Coefficient a",
+      "default": "-1"
+    },
+    {
+      "name": "b",
+      "label": "Coefficient b",
+      "default": "0"
+    },
+    {
+      "name": "c",
+      "label": "Coefficient c",
+      "default": "1"
+    },
+    {
+      "name": "t0",
+      "label": "Initial t",
+      "default": "0"
+    },
+    {
+      "name": "t1",
+      "label": "Final t",
+      "default": "1"
+    },
+    {
+      "name": "y0",
+      "label": "Initial y",
+      "default": "0"
+    },
+    {
+      "name": "steps",
+      "label": "Integer steps (1..10000)",
+      "default": "100"
+    }
+  ],
+  "code": [
+    {
+      "assert": "gt(steps,0)",
+      "message": "Step count must be positive"
+    },
+    {
+      "assert": "le(steps,10000)",
+      "message": "At most 10000 steps are supported"
+    },
+    {
+      "set": "N",
+      "expr": "floor(steps)"
+    },
+    {
+      "assert": "eq(N,steps)",
+      "message": "Step count must be an integer"
+    },
+    {
+      "assert": "ne(t1,t0)",
+      "message": "t1 must differ from t0"
+    },
+    {
+      "set": "h",
+      "expr": "(t1-t0)/N"
+    },
+    {
+      "set": "t",
+      "expr": "t0"
+    },
+    {
+      "set": "y",
+      "expr": "y0"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "N-1",
+      "do": [
+        {
+          "set": "k1",
+          "expr": "a*y+b*t+c"
+        },
+        {
+          "set": "k2",
+          "expr": "a*(y+h*k1/2)+b*(t+h/2)+c"
+        },
+        {
+          "set": "k3",
+          "expr": "a*(y+h*k2/2)+b*(t+h/2)+c"
+        },
+        {
+          "set": "k4",
+          "expr": "a*(y+h*k3)+b*(t+h)+c"
+        },
+        {
+          "set": "y",
+          "expr": "y+h*(k1+2*k2+2*k3+k4)/6"
+        },
+        {
+          "set": "t",
+          "expr": "t+h"
+        }
+      ]
+    },
+    {
+      "return": "[t,y]"
+    }
+  ]
+}

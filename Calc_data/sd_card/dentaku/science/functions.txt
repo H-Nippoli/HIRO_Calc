@@ -1,0 +1,15 @@
+Calculator entry
+Enter a function name to insert argument slots.
+Right/left move between slots.
+Empty slots are rejected on EXE.
+
+Combinations: ncr(n,r) or nCr(n,r) or 10C3
+Permutations: npr(n,r) or nPr(n,r) or 10P3
+History: A1 is the latest answer.
+
+CERT32/48: + - * / integer powers, sqrt, exp,
+ln, log, sin, cos, tan, atan, abs, pi, e.
+See README precision limits before use.
+Arrays: [a,b,c]
+Matrices: [[a,b],[c,d]]
+Graph types: 2D, parametric, polar, sequence, 3D

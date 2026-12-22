@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "id": "linear_regression",
+  "title": "Simple linear regression",
+  "description": "Ordinary least squares for paired vectors. Returns [slope,intercept,r,RMSE], with RMSE divisor n. Rejects near-constant x.",
+  "inputs": [
+    {
+      "name": "x",
+      "label": "x observations (2..1024)",
+      "default": "[1,2,3,4]"
+    },
+    {
+      "name": "y",
+      "label": "y observations (same length)",
+      "default": "[3,5,7,9]"
+    }
+  ],
+  "code": [
+    {
+      "set": "n",
+      "expr": "len(x)"
+    },
+    {
+      "assert": "ge(n,2)",
+      "message": "At least two paired observations are required"
+    },
+    {
+      "assert": "le(n,1024)",
+      "message": "At most 1024 observations are supported"
+    },
+    {
+      "assert": "eq(len(y),n)",
+      "message": "x and y lengths must match"
+    },
+    {
+      "set": "sx",
+      "expr": "0"
+    },
+    {
+      "set": "maxx",
+      "expr": "0"
+    },
+    {
+      "set": "sy",
+      "expr": "0"
+    },
+    {
+      "set": "maxy",
+      "expr": "0"
+    },
+    {
+      "set": "sxx",
+      "expr": "0"
+    },
+    {
+      "set": "syy",
+      "expr": "0"
+    },
+    {
+      "set": "sxy",
+      "expr": "0"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "sx",
+          "expr": "sx+at(x,i)"
+        },
+        {
+          "set": "sy",
+          "expr": "sy+at(y,i)"
+        },
+        {
+          "set": "sxx",
+          "expr": "sxx+at(x,i)*at(x,i)"
+        },
+        {
+          "set": "syy",
+          "expr": "syy+at(y,i)*at(y,i)"
+        },
+        {
+          "set": "sxy",
+          "expr": "sxy+at(x,i)*at(y,i)"
+        },
+        {
+          "if": "gt(abs(at(x,i)),maxx)",
+          "then": [
+            {
+              "set": "maxx",
+              "expr": "abs(at(x,i))"
+            }
+          ]
+        },
+        {
+          "if": "gt(abs(at(y,i)),maxy)",
+          "then": [
+            {
+              "set": "maxy",
+              "expr": "abs(at(y,i))"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "set": "dx",
+      "expr": "n*sxx-sx*sx"
+    },
+    {
+      "set": "dy",
+      "expr": "n*syy-sy*sy"
+    },
+    {
+      "assert": "gt(dx,n*maxx*maxx*1e-14)",
+      "message": "x values have zero or near-zero variance"
+    },
+    {
+      "set": "slope",
+      "expr": "(n*sxy-sx*sy)/dx"
+    },
+    {
+      "set": "intercept",
+      "expr": "(sy-slope*sx)/n"
+    },
+    {
+      "set": "r",
+      "expr": "0"
+    },
+    {
+      "if": "gt(dy,n*maxy*maxy*1e-14)",
+      "then": [
+        {
+          "set": "r",
+          "expr": "(n*sxy-sx*sy)/sqrt(dx*dy)"
+        }
+      ]
+    },
+    {
+      "if": "gt(r,1)",
+      "then": [
+        {
+          "set": "r",
+          "expr": "1"
+        }
+      ]
+    },
+    {
+      "if": "lt(r,-1)",
+      "then": [
+        {
+          "set": "r",
+          "expr": "-1"
+        }
+      ]
+    },
+    {
+      "set": "sse",
+      "expr": "0"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "err",
+          "expr": "at(y,i)-(slope*at(x,i)+intercept)"
+        },
+        {
+          "set": "sse",
+          "expr": "sse+err*err"
+        }
+      ]
+    },
+    {
+      "set": "rmse",
+      "expr": "sqrt(sse/n)"
+    },
+    {
+      "return": "[slope,intercept,r,rmse]"
+    }
+  ]
+}

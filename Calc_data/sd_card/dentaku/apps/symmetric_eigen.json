@@ -1,0 +1,433 @@
+{
+  "version": 1,
+  "id": "symmetric_eigen",
+  "title": "Symmetric eigenpairs",
+  "description": "Jacobi eigensolver for real symmetric matrices to 4x4. Returns [eigenvalues, eigenvectors as columns]; rejects excess residual.",
+  "inputs": [
+    {
+      "name": "a",
+      "label": "Real symmetric matrix (2..4)",
+      "default": "[[2,1],[1,2]]"
+    },
+    {
+      "name": "tol",
+      "label": "Normalized max off-diagonal tolerance (1e-15..0.1)",
+      "default": "1e-12"
+    },
+    {
+      "name": "max_iter",
+      "label": "Integer rotations (1..100)",
+      "default": "50"
+    }
+  ],
+  "code": [
+    {
+      "set": "n",
+      "expr": "len(a)"
+    },
+    {
+      "assert": "ge(n,2)",
+      "message": "Matrix order must be at least 2"
+    },
+    {
+      "assert": "le(n,4)",
+      "message": "At most 4x4 matrices are supported"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "assert": "eq(len(at(a,i)),n)",
+          "message": "Matrix must be square"
+        }
+      ]
+    },
+    {
+      "set": "scale",
+      "expr": "0"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "for": "j",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "if": "gt(abs(at(a,i,j)),scale)",
+              "then": [
+                {
+                  "set": "scale",
+                  "expr": "abs(at(a,i,j))"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "for": "j",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "assert": "le(abs(at(a,i,j)-at(a,j,i)),scale*1e-12)",
+              "message": "Matrix must be symmetric within relative 1e-12"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assert": "ge(tol,1e-15)",
+      "message": "Tolerance must be at least 1e-15"
+    },
+    {
+      "assert": "le(tol,0.1)",
+      "message": "Tolerance must be at most 0.1"
+    },
+    {
+      "assert": "gt(max_iter,0)",
+      "message": "max_iter must be positive"
+    },
+    {
+      "assert": "le(max_iter,100)",
+      "message": "At most 100 Jacobi rotations are supported"
+    },
+    {
+      "set": "iterations",
+      "expr": "floor(max_iter)"
+    },
+    {
+      "assert": "eq(iterations,max_iter)",
+      "message": "max_iter must be an integer"
+    },
+    {
+      "set": "m",
+      "expr": "zeros(n,n)"
+    },
+    {
+      "set": "v",
+      "expr": "zeros(n,n)"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "v",
+          "index": [
+            "i",
+            "i"
+          ],
+          "expr": "1"
+        }
+      ]
+    },
+    {
+      "if": "gt(scale,0)",
+      "then": [
+        {
+          "for": "i",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "for": "j",
+              "from": "0",
+              "to": "n-1",
+              "do": [
+                {
+                  "set": "m",
+                  "index": [
+                    "i",
+                    "j"
+                  ],
+                  "expr": "at(a,i,j)/scale"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "for": "sweep",
+      "from": "0",
+      "to": "iterations-1",
+      "do": [
+        {
+          "set": "off",
+          "expr": "0"
+        },
+        {
+          "set": "p",
+          "expr": "0"
+        },
+        {
+          "set": "q",
+          "expr": "1"
+        },
+        {
+          "for": "i",
+          "from": "0",
+          "to": "n-1",
+          "do": [
+            {
+              "for": "j",
+              "from": "i+1",
+              "to": "n-1",
+              "do": [
+                {
+                  "if": "gt(abs(at(m,i,j)),off)",
+                  "then": [
+                    {
+                      "set": "off",
+                      "expr": "abs(at(m,i,j))"
+                    },
+                    {
+                      "set": "p",
+                      "expr": "i"
+                    },
+                    {
+                      "set": "q",
+                      "expr": "j"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "gt(scale,0)",
+          "then": [
+            {
+              "if": "gt(off,tol)",
+              "then": [
+                {
+                  "set": "app",
+                  "expr": "at(m,p,p)"
+                },
+                {
+                  "set": "aqq",
+                  "expr": "at(m,q,q)"
+                },
+                {
+                  "set": "apq",
+                  "expr": "at(m,p,q)"
+                },
+                {
+                  "set": "tau",
+                  "expr": "(aqq-app)/(2*apq)"
+                },
+                {
+                  "set": "sgn",
+                  "expr": "1"
+                },
+                {
+                  "if": "lt(tau,0)",
+                  "then": [
+                    {
+                      "set": "sgn",
+                      "expr": "-1"
+                    }
+                  ]
+                },
+                {
+                  "set": "t",
+                  "expr": "sgn/(abs(tau)+sqrt(1+tau*tau))"
+                },
+                {
+                  "set": "c",
+                  "expr": "1/sqrt(1+t*t)"
+                },
+                {
+                  "set": "s",
+                  "expr": "t*c"
+                },
+                {
+                  "for": "k",
+                  "from": "0",
+                  "to": "n-1",
+                  "do": [
+                    {
+                      "if": "ne(k,p)",
+                      "then": [
+                        {
+                          "if": "ne(k,q)",
+                          "then": [
+                            {
+                              "set": "kp",
+                              "expr": "at(m,k,p)"
+                            },
+                            {
+                              "set": "kq",
+                              "expr": "at(m,k,q)"
+                            },
+                            {
+                              "set": "m",
+                              "index": [
+                                "k",
+                                "p"
+                              ],
+                              "expr": "c*kp-s*kq"
+                            },
+                            {
+                              "set": "m",
+                              "index": [
+                                "p",
+                                "k"
+                              ],
+                              "expr": "c*kp-s*kq"
+                            },
+                            {
+                              "set": "m",
+                              "index": [
+                                "k",
+                                "q"
+                              ],
+                              "expr": "s*kp+c*kq"
+                            },
+                            {
+                              "set": "m",
+                              "index": [
+                                "q",
+                                "k"
+                              ],
+                              "expr": "s*kp+c*kq"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "set": "vp",
+                      "expr": "at(v,k,p)"
+                    },
+                    {
+                      "set": "vq",
+                      "expr": "at(v,k,q)"
+                    },
+                    {
+                      "set": "v",
+                      "index": [
+                        "k",
+                        "p"
+                      ],
+                      "expr": "c*vp-s*vq"
+                    },
+                    {
+                      "set": "v",
+                      "index": [
+                        "k",
+                        "q"
+                      ],
+                      "expr": "s*vp+c*vq"
+                    }
+                  ]
+                },
+                {
+                  "set": "m",
+                  "index": [
+                    "p",
+                    "p"
+                  ],
+                  "expr": "app-t*apq"
+                },
+                {
+                  "set": "m",
+                  "index": [
+                    "q",
+                    "q"
+                  ],
+                  "expr": "aqq+t*apq"
+                },
+                {
+                  "set": "m",
+                  "index": [
+                    "p",
+                    "q"
+                  ],
+                  "expr": "0"
+                },
+                {
+                  "set": "m",
+                  "index": [
+                    "q",
+                    "p"
+                  ],
+                  "expr": "0"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "set": "off",
+      "expr": "0"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "for": "j",
+          "from": "i+1",
+          "to": "n-1",
+          "do": [
+            {
+              "if": "gt(abs(at(m,i,j)),off)",
+              "then": [
+                {
+                  "set": "off",
+                  "expr": "abs(at(m,i,j))"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assert": "le(off,tol)",
+      "message": "Jacobi iteration did not meet normalized off-diagonal tolerance"
+    },
+    {
+      "set": "eigenvalues",
+      "expr": "zeros(n)"
+    },
+    {
+      "for": "i",
+      "from": "0",
+      "to": "n-1",
+      "do": [
+        {
+          "set": "eigenvalues",
+          "index": [
+            "i"
+          ],
+          "expr": "at(m,i,i)*scale"
+        }
+      ]
+    },
+    {
+      "return": "[eigenvalues,v]"
+    }
+  ]
+}

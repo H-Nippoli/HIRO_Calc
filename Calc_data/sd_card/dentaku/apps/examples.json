@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "note": "Reference outputs; floating results are approximate. examples.json is not a runnable app and is not listed in index.json.",
+  "examples": [
+    {
+      "id": "inverse",
+      "input": {
+        "a": "[[4,7],[2,6]]"
+      },
+      "expected": "[[0.6,-0.7],[-0.2,0.4]]"
+    },
+    {
+      "id": "rref",
+      "input": {
+        "a": "[[1,2,3],[2,4,6]]"
+      },
+      "expected": "[[1,2,3],[0,0,0]]"
+    },
+    {
+      "id": "linear_regression",
+      "input": {
+        "x": "[1,2,3,4]",
+        "y": "[3,5,7,9]"
+      },
+      "expected": "[2,1,1,0]"
+    },
+    {
+      "id": "z_test",
+      "input": {
+        "xbar": "10.5",
+        "mu0": "10",
+        "sigma": "2",
+        "n": "64"
+      },
+      "expected": "[2,0.045500124] approximately (program approximation)"
+    },
+    {
+      "id": "tvm_payment",
+      "input": {
+        "principal": "10000",
+        "rate": "0.01",
+        "periods": "12",
+        "timing": "0"
+      },
+      "expected": "888.4879 approximately"
+    },
+    {
+      "id": "amortization",
+      "input": {
+        "principal": "1000",
+        "rate": "0",
+        "periods": "4"
+      },
+      "expected": "[[1,250,0,250,750],[2,250,0,250,500],[3,250,0,250,250],[4,250,0,250,0]]"
+    },
+    {
+      "id": "triangle_sss",
+      "input": {
+        "a": "3",
+        "b": "4",
+        "c": "5"
+      },
+      "expected": "[6,acos(0.8),acos(0.6),pi/2]"
+    },
+    {
+      "id": "ode_rk4",
+      "input": {
+        "a": "-1",
+        "b": "0",
+        "c": "1",
+        "t0": "0",
+        "t1": "1",
+        "y0": "0",
+        "steps": "100"
+      },
+      "expected": "[1,1-exp(-1)] approximately"
+    },
+    {
+      "id": "power_iteration",
+      "input": {
+        "x0": "[1,0.5]",
+        "max_iter": "100",
+        "tol": "1e-10",
+        "a": "[[2,1],[1,2]]"
+      },
+      "expected": "[3,[0.70710678,0.70710678],residual <= 3e-10,delta <= 4e-5]"
+    },
+    {
+      "id": "covariance",
+      "input": {
+        "data": "[[1,2],[2,4],[3,5]]"
+      },
+      "expected": "[[2,11/3],[[1,1.5],[1.5,7/3]],[[1,0.9819805061],[0.9819805061,1]]]"
+    },
+    {
+      "id": "histogram",
+      "input": {
+        "x": "[0,0.5,1,1.5,2]",
+        "lo": "0",
+        "hi": "2",
+        "bins": "4"
+      },
+      "expected": "[1,1,1,2]"
+    },
+    {
+      "id": "temperature",
+      "input": {
+        "value": "25",
+        "mode": "0"
+      },
+      "expected": "77"
+    },
+    {
+      "id": "base_digits",
+      "input": {
+        "value": "255",
+        "base": "16"
+      },
+      "expected": "[1,[15,15]]"
+    },
+    {
+      "id": "symmetric_eigen",
+      "input": {
+        "a": "[[2,1],[1,2]]",
+        "tol": "1e-12",
+        "max_iter": "50"
+      },
+      "expected": "[[1,3],[[0.7071067812,0.7071067812],[-0.7071067812,0.7071067812]]]"
+    },
+    {
+      "id": "symmetric_eigen",
+      "input": {
+        "a": "[[2,0],[0,2]]",
+        "tol": "1e-12",
+        "max_iter": "50"
+      },
+      "expected": "[[2,2],[[1,0],[0,1]]] (repeated eigenvalue; any orthonormal basis is valid)"
+    },
+    {
+      "id": "symmetric_eigen",
+      "input": {
+        "a": "[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]",
+        "tol": "1e-12",
+        "max_iter": "50"
+      },
+      "expected": "[[0,0,0,0],identity 4x4]"
+    },
+    {
+      "id": "symmetric_eigen",
+      "input": {
+        "a": "[[2,1,0,0],[1,2,0,0],[0,0,4,0],[0,0,0,0]]",
+        "tol": "1e-12",
+        "max_iter": "50"
+      },
+      "expected": "[[1,3,4,0],[[0.7071067812,0.7071067812,0,0],[-0.7071067812,0.7071067812,0,0],[0,0,1,0],[0,0,0,1]]]"
+    },
+    {
+      "id": "finance_value",
+      "input": {
+        "pv": "1000",
+        "pmt": "100",
+        "rate": "0.05",
+        "periods": "3",
+        "timing": "0"
+      },
+      "expected": "1472.875"
+    },
+    {
+      "id": "finance_value",
+      "input": {
+        "pv": "1000",
+        "pmt": "100",
+        "rate": "0",
+        "periods": "3",
+        "timing": "1"
+      },
+      "expected": "1300"
+    },
+    {
+      "id": "amortization",
+      "input": {
+        "principal": "1000",
+        "rate": "1e-13",
+        "periods": "4"
+      },
+      "expected": "initial payment approximately 250.0000000000625; final row is adjusted to clear residual"
+    }
+  ]
+}

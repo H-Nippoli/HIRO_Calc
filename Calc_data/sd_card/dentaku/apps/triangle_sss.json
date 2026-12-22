@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "id": "triangle_sss",
+  "title": "Triangle from three sides",
+  "description": "Computes Heron area and interior angles in radians from valid positive side lengths.",
+  "inputs": [
+    {
+      "name": "a",
+      "label": "Side a",
+      "default": "3"
+    },
+    {
+      "name": "b",
+      "label": "Side b",
+      "default": "4"
+    },
+    {
+      "name": "c",
+      "label": "Side c",
+      "default": "5"
+    }
+  ],
+  "code": [
+    {
+      "assert": "gt(a,0)",
+      "message": "Side lengths must be positive"
+    },
+    {
+      "assert": "gt(b,0)",
+      "message": "Side lengths must be positive"
+    },
+    {
+      "assert": "gt(c,0)",
+      "message": "Side lengths must be positive"
+    },
+    {
+      "assert": "gt(a+b,c)",
+      "message": "Triangle inequality failed"
+    },
+    {
+      "assert": "gt(a+c,b)",
+      "message": "Triangle inequality failed"
+    },
+    {
+      "assert": "gt(b+c,a)",
+      "message": "Triangle inequality failed"
+    },
+    {
+      "set": "s",
+      "expr": "(a+b+c)/2"
+    },
+    {
+      "set": "area",
+      "expr": "sqrt(max(0,s*(s-a)*(s-b)*(s-c)))"
+    },
+    {
+      "set": "angle_a",
+      "expr": "acos(max(-1,min(1,(b*b+c*c-a*a)/(2*b*c))))"
+    },
+    {
+      "set": "angle_b",
+      "expr": "acos(max(-1,min(1,(a*a+c*c-b*b)/(2*a*c))))"
+    },
+    {
+      "set": "angle_c",
+      "expr": "pi-angle_a-angle_b"
+    },
+    {
+      "return": "[area,angle_a,angle_b,angle_c]"
+    }
+  ]
+}

@@ -1,0 +1,355 @@
+{
+  "version": 1,
+  "key3": {
+    "KEY5": {
+      "label": "HOME",
+      "command": "menu"
+    },
+    "KEY6": {
+      "label": "UP",
+      "command": "up"
+    },
+    "KEY7": {
+      "label": "HIST",
+      "command": "history"
+    },
+    "KEY8": {
+      "label": "LEFT",
+      "command": "left"
+    },
+    "KEY9": {
+      "label": "RIGHT",
+      "command": "right"
+    },
+    "KEY10": {
+      "label": "BACK",
+      "command": "cancel"
+    },
+    "KEY11": {
+      "label": "VARS",
+      "command": "vars"
+    },
+    "KEY12": {
+      "label": "DOWN",
+      "command": "down"
+    },
+    "KEY13": {
+      "label": "GRAPH",
+      "command": "graph"
+    },
+    "KEY14": {
+      "label": "fourier",
+      "command": "function fourier"
+    },
+    "KEY15": {
+      "label": "ifourier",
+      "command": "function ifourier"
+    },
+    "KEY16": {
+      "label": "fft",
+      "command": "function fft"
+    },
+    "KEY17": {
+      "label": "ifft",
+      "command": "function ifft"
+    },
+    "KEY18": {
+      "label": "laplace",
+      "command": "function laplace"
+    },
+    "KEY19": {
+      "label": "ilaplace",
+      "command": "function ilaplace"
+    },
+    "KEY23": {
+      "label": "(",
+      "command": "text ("
+    },
+    "KEY24": {
+      "label": ")",
+      "command": "text )"
+    },
+    "KEY25": {
+      "label": ",",
+      "command": "text ,"
+    },
+    "KEY26": {
+      "label": "x",
+      "command": "text x"
+    },
+    "KEY27": {
+      "label": "y",
+      "command": "text y"
+    },
+    "KEY28": {
+      "label": "i",
+      "command": "text i"
+    },
+    "KEY29": {
+      "label": "[",
+      "command": "text ["
+    },
+    "KEY30": {
+      "label": "]",
+      "command": "text ]"
+    },
+    "KEY31": {
+      "label": "=",
+      "command": "text ="
+    },
+    "KEY38": {
+      "label": "7",
+      "command": "text 7"
+    },
+    "KEY39": {
+      "label": "8",
+      "command": "text 8"
+    },
+    "KEY40": {
+      "label": "9",
+      "command": "text 9"
+    },
+    "KEY41": {
+      "label": "DEL",
+      "command": "del"
+    },
+    "KEY42": {
+      "label": "AC",
+      "command": "clear"
+    },
+    "KEY43": {
+      "label": "4",
+      "command": "text 4"
+    },
+    "KEY44": {
+      "label": "5",
+      "command": "text 5"
+    },
+    "KEY45": {
+      "label": "6",
+      "command": "text 6"
+    },
+    "KEY46": {
+      "label": "*",
+      "command": "text *"
+    },
+    "KEY47": {
+      "label": "/",
+      "command": "text /"
+    },
+    "KEY48": {
+      "label": "1",
+      "command": "text 1"
+    },
+    "KEY49": {
+      "label": "2",
+      "command": "text 2"
+    },
+    "KEY50": {
+      "label": "3",
+      "command": "text 3"
+    },
+    "KEY51": {
+      "label": "+",
+      "command": "text +"
+    },
+    "KEY52": {
+      "label": "-",
+      "command": "text -"
+    },
+    "KEY53": {
+      "label": "0",
+      "command": "text 0"
+    },
+    "KEY54": {
+      "label": ".",
+      "command": "text ."
+    },
+    "KEY55": {
+      "label": "x10^n",
+      "command": "times10"
+    },
+    "KEY56": {
+      "label": "Ans",
+      "command": "text A1"
+    },
+    "KEY57": {
+      "label": "EXE",
+      "command": "exe"
+    }
+  },
+  "key4": {
+    "KEY5": {
+      "label": "HOME",
+      "command": "menu"
+    },
+    "KEY6": {
+      "label": "UP",
+      "command": "up"
+    },
+    "KEY7": {
+      "label": "HIST",
+      "command": "history"
+    },
+    "KEY8": {
+      "label": "LEFT",
+      "command": "left"
+    },
+    "KEY9": {
+      "label": "RIGHT",
+      "command": "right"
+    },
+    "KEY10": {
+      "label": "BACK",
+      "command": "cancel"
+    },
+    "KEY11": {
+      "label": "VARS",
+      "command": "vars"
+    },
+    "KEY12": {
+      "label": "DOWN",
+      "command": "down"
+    },
+    "KEY13": {
+      "label": "GRAPH",
+      "command": "graph"
+    },
+    "KEY14": {
+      "label": "det",
+      "command": "function det"
+    },
+    "KEY15": {
+      "label": "transpose",
+      "command": "function transpose"
+    },
+    "KEY16": {
+      "label": "dot",
+      "command": "function dot"
+    },
+    "KEY17": {
+      "label": "mean",
+      "command": "function mean"
+    },
+    "KEY18": {
+      "label": "stdev",
+      "command": "function stdev"
+    },
+    "KEY23": {
+      "label": "(",
+      "command": "text ("
+    },
+    "KEY24": {
+      "label": ")",
+      "command": "text )"
+    },
+    "KEY25": {
+      "label": ",",
+      "command": "text ,"
+    },
+    "KEY26": {
+      "label": "x",
+      "command": "text x"
+    },
+    "KEY27": {
+      "label": "y",
+      "command": "text y"
+    },
+    "KEY28": {
+      "label": "i",
+      "command": "text i"
+    },
+    "KEY29": {
+      "label": "[",
+      "command": "text ["
+    },
+    "KEY30": {
+      "label": "]",
+      "command": "text ]"
+    },
+    "KEY31": {
+      "label": "=",
+      "command": "text ="
+    },
+    "KEY38": {
+      "label": "7",
+      "command": "text 7"
+    },
+    "KEY39": {
+      "label": "8",
+      "command": "text 8"
+    },
+    "KEY40": {
+      "label": "9",
+      "command": "text 9"
+    },
+    "KEY41": {
+      "label": "DEL",
+      "command": "del"
+    },
+    "KEY42": {
+      "label": "AC",
+      "command": "clear"
+    },
+    "KEY43": {
+      "label": "4",
+      "command": "text 4"
+    },
+    "KEY44": {
+      "label": "5",
+      "command": "text 5"
+    },
+    "KEY45": {
+      "label": "6",
+      "command": "text 6"
+    },
+    "KEY46": {
+      "label": "*",
+      "command": "text *"
+    },
+    "KEY47": {
+      "label": "/",
+      "command": "text /"
+    },
+    "KEY48": {
+      "label": "1",
+      "command": "text 1"
+    },
+    "KEY49": {
+      "label": "2",
+      "command": "text 2"
+    },
+    "KEY50": {
+      "label": "3",
+      "command": "text 3"
+    },
+    "KEY51": {
+      "label": "+",
+      "command": "text +"
+    },
+    "KEY52": {
+      "label": "-",
+      "command": "text -"
+    },
+    "KEY53": {
+      "label": "0",
+      "command": "text 0"
+    },
+    "KEY54": {
+      "label": ".",
+      "command": "text ."
+    },
+    "KEY55": {
+      "label": "x10^n",
+      "command": "times10"
+    },
+    "KEY56": {
+      "label": "Ans",
+      "command": "text A1"
+    },
+    "KEY57": {
+      "label": "EXE",
+      "command": "exe"
+    }
+  }
+}

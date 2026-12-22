@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "id": "z_test",
+  "title": "One-sample z test",
+  "description": "Two-sided z test with known sigma. p is a normal-CDF approximation (Abramowitz-Stegun 7.1.26), clipped to [0,1].",
+  "inputs": [
+    {
+      "name": "xbar",
+      "label": "Sample mean",
+      "default": "10.5"
+    },
+    {
+      "name": "mu0",
+      "label": "Null mean",
+      "default": "10"
+    },
+    {
+      "name": "sigma",
+      "label": "Known population SD",
+      "default": "2"
+    },
+    {
+      "name": "n",
+      "label": "Sample size",
+      "default": "64"
+    }
+  ],
+  "code": [
+    {
+      "assert": "gt(n,0)",
+      "message": "Sample size must be positive"
+    },
+    {
+      "assert": "eq(floor(n),n)",
+      "message": "Sample size must be an integer"
+    },
+    {
+      "assert": "gt(sigma,0)",
+      "message": "Known population sigma must be positive"
+    },
+    {
+      "set": "z",
+      "expr": "(xbar-mu0)/(sigma/sqrt(n))"
+    },
+    {
+      "set": "az",
+      "expr": "abs(z)"
+    },
+    {
+      "set": "t",
+      "expr": "1/(1+0.2316419*az)"
+    },
+    {
+      "set": "d",
+      "expr": "0.3989422804014327*exp(-az*az/2)"
+    },
+    {
+      "set": "q",
+      "expr": "d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))))"
+    },
+    {
+      "set": "p",
+      "expr": "2*q"
+    },
+    {
+      "if": "gt(p,1)",
+      "then": [
+        {
+          "set": "p",
+          "expr": "1"
+        }
+      ]
+    },
+    {
+      "return": "[z,p]"
+    }
+  ]
+}

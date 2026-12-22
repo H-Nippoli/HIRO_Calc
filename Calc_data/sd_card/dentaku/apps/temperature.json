@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "id": "temperature",
+  "title": "Temperature conversion",
+  "description": "Scalar temperature conversion. mode: 0 C->F, 1 C->K, 2 F->C, 3 F->K, 4 K->C, 5 K->F. Rejects outputs below absolute zero.",
+  "inputs": [
+    {
+      "name": "value",
+      "label": "Input temperature",
+      "default": "25"
+    },
+    {
+      "name": "mode",
+      "label": "Conversion mode 0..5",
+      "default": "0"
+    }
+  ],
+  "code": [
+    {
+      "assert": "ge(mode,0)",
+      "message": "Mode must be an integer from 0 to 5"
+    },
+    {
+      "assert": "le(mode,5)",
+      "message": "Mode must be an integer from 0 to 5"
+    },
+    {
+      "set": "m",
+      "expr": "floor(mode)"
+    },
+    {
+      "assert": "eq(m,mode)",
+      "message": "Mode must be an integer"
+    },
+    {
+      "set": "out",
+      "expr": "value"
+    },
+    {
+      "if": "eq(m,0)",
+      "then": [
+        {
+          "set": "out",
+          "expr": "value*9/5+32"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,1)",
+      "then": [
+        {
+          "set": "out",
+          "expr": "value+273.15"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,2)",
+      "then": [
+        {
+          "set": "out",
+          "expr": "(value-32)*5/9"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,3)",
+      "then": [
+        {
+          "set": "out",
+          "expr": "(value-32)*5/9+273.15"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,4)",
+      "then": [
+        {
+          "set": "out",
+          "expr": "value-273.15"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,5)",
+      "then": [
+        {
+          "set": "out",
+          "expr": "(value-273.15)*9/5+32"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,0)",
+      "then": [
+        {
+          "assert": "ge(value,-273.15)",
+          "message": "Celsius input is below absolute zero"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,1)",
+      "then": [
+        {
+          "assert": "ge(value,-273.15)",
+          "message": "Celsius input is below absolute zero"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,2)",
+      "then": [
+        {
+          "assert": "ge(value,-459.67)",
+          "message": "Fahrenheit input is below absolute zero"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,3)",
+      "then": [
+        {
+          "assert": "ge(value,-459.67)",
+          "message": "Fahrenheit input is below absolute zero"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,4)",
+      "then": [
+        {
+          "assert": "ge(value,0)",
+          "message": "Kelvin input is below absolute zero"
+        }
+      ]
+    },
+    {
+      "if": "eq(m,5)",
+      "then": [
+        {
+          "assert": "ge(value,0)",
+          "message": "Kelvin input is below absolute zero"
+        }
+      ]
+    },
+    {
+      "return": "out"
+    }
+  ]
+}

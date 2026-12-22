@@ -1,0 +1,3 @@
+# Supply records for atomic numbers 1..118.
+# Format: number,symbol,English_name,period,group[,abridged_weight]
+# f-block numbers use group 0. See README_SD_SCIENCE_JA.md.
